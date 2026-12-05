@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { type IDBPDatabase, openDB } from "idb";
@@ -175,26 +176,17 @@ export async function syncTripsToIndexedDB(
 
 // ─── Network Status Hook ──────────────────────────────────────────────────────
 
+function subscribeToOnlineStatus(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
 export function useOnlineStatus(): boolean {
-  const [isOnline, setIsOnline] = useState<boolean>(true);
-
-  useEffect(() => {
-    if (typeof navigator !== "undefined") {
-      setIsOnline(navigator.onLine);
-    }
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
-
-  return isOnline;
+  return useSyncExternalStore(subscribeToOnlineStatus, () => navigator.onLine, () => true);
 }
 
 // ─── Offline Banner Component ─────────────────────────────────────────────────
@@ -207,16 +199,13 @@ export function OfflineBanner({
   itemCount?: number;
 }) {
   const context = useContext(OfflineSyncContext);
-  const isOnline = context ? context.isOnline : useOnlineStatus();
+  const fallbackIsOnline = useOnlineStatus();
+  const isOnline = context?.isOnline ?? fallbackIsOnline;
   const syncLabel = lastSyncLabel ?? context?.lastSyncLabel ?? "Cached data";
   const [dismissed, setDismissed] = useState(false);
   const [isEssentialsOpen, setIsEssentialsOpen] = useState(false);
 
-  useEffect(() => {
-    if (isOnline) {
-      setDismissed(false);
-    }
-  }, [isOnline]);
+  if (isOnline && dismissed) setDismissed(false);
 
   if (isOnline || dismissed) {
     return null;
@@ -413,12 +402,14 @@ export function OfflineSyncProvider({
   initialOfflineMode: boolean;
 }) {
   const [offlineMode, setOfflineMode] = useState(initialOfflineMode);
+  const [previousInitialOfflineMode, setPreviousInitialOfflineMode] = useState(initialOfflineMode);
   const isOnline = useOnlineStatus();
   const syncState = useOfflineSync(offlineMode, userId);
 
-  useEffect(() => {
+  if (previousInitialOfflineMode !== initialOfflineMode) {
+    setPreviousInitialOfflineMode(initialOfflineMode);
     setOfflineMode(initialOfflineMode);
-  }, [initialOfflineMode]);
+  }
 
   return (
     <OfflineSyncContext.Provider

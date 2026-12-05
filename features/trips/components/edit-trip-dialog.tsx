@@ -75,9 +75,15 @@ export function EditTripDialog({
   });
 
   const [images, setImages] = useState<UnsplashImage[]>([]);
-  const [imagesLoading, setImagesLoading] = useState(false);
+  const [imagesLoading, setImagesLoading] = useState(open);
   const [imagePage, setImagePage] = useState(1);
   const [uploadMode, setUploadMode] = useState<"suggestions" | "custom">("suggestions");
+  const [previousOpen, setPreviousOpen] = useState(open);
+
+  if (previousOpen !== open) {
+    setPreviousOpen(open);
+    if (open && images.length === 0) setImagesLoading(true);
+  }
 
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -88,7 +94,6 @@ export function EditTripDialog({
   // Fetch cover images helper
   const fetchCoverImages = useCallback(async (destination: string, page: number = 1) => {
     try {
-      setImagesLoading(true);
       const res = await getDestinationCoverImages(destination, page);
       if (res.success && res.images?.length > 0) {
         setImages(res.images);
@@ -102,10 +107,22 @@ export function EditTripDialog({
 
   // Initial load of fallback images when dialog opens (zero Unsplash API rate limit consumption)
   useEffect(() => {
-    if (open && images.length === 0) {
-      fetchCoverImages(formData.destination || "", 1);
-    }
-  }, [open, fetchCoverImages, formData.destination, images.length]);
+    if (!open || images.length !== 0) return;
+    let cancelled = false;
+    getDestinationCoverImages(formData.destination || "", 1)
+      .then((res) => {
+        if (cancelled) return;
+        setImagesLoading(false);
+        if (res.success && res.images?.length > 0) setImages(res.images);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("Failed to load cover images:", err);
+          setImagesLoading(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [open, formData.destination, images.length]);
 
   useEffect(() => {
     return () => {
@@ -115,7 +132,9 @@ export function EditTripDialog({
     };
   }, []);
 
-  useEffect(() => {
+  const [previousInput, setPreviousInput] = useState({ trip, open });
+  if (previousInput.trip !== trip || previousInput.open !== open) {
+    setPreviousInput({ trip, open });
     setFormData({
       id: trip.id,
       title: trip.title,
@@ -128,7 +147,7 @@ export function EditTripDialog({
     });
     setError(null);
     setFieldErrors({});
-  }, [trip, open]);
+  }
 
   // Trigger search only when user changes destination and leaves input (onBlur / Enter)
   const triggerDestinationSearch = useCallback((dest: string) => {
@@ -143,12 +162,14 @@ export function EditTripDialog({
 
     // If destination is cleared, load curated fallbacks without calling Unsplash API
     if (!trimmed) {
+      setImagesLoading(true);
       fetchCoverImages("", 1);
       return;
     }
 
     // Only query Unsplash API when user has typed a non-empty destination
     debounceTimerRef.current = setTimeout(() => {
+      setImagesLoading(true);
       fetchCoverImages(trimmed, 1);
     }, 400);
   }, [fetchCoverImages]);
@@ -157,6 +178,7 @@ export function EditTripDialog({
     e.preventDefault();
     const nextPage = imagePage + 1;
     setImagePage(nextPage);
+    setImagesLoading(true);
     fetchCoverImages(lastSearchedDest.current, nextPage);
   };
 

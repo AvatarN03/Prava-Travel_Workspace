@@ -6,10 +6,10 @@ import type { UserSubscriptionDetails, UserTierAndQuotas } from "./types";
 export * from "./constants";
 export * from "./types";
 
-function getClient(): any {
-  let client = db as any;
+function getClient() {
+  let client = db;
   if (!client?.subscription) {
-    client = getDb() as any;
+    client = getDb();
   }
   return client;
 }

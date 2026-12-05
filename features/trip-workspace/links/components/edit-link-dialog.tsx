@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Loader2 } from "lucide-react";
@@ -49,7 +49,9 @@ export function EditLinkDialog({ item, open, onOpenChange }: EditLinkDialogProps
 
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousInput, setPreviousInput] = useState({ item, open });
+  if (previousInput.item !== item || previousInput.open !== open) {
+    setPreviousInput({ item, open });
     setFormData({
       title: item.title,
       url: item.url,
@@ -57,7 +59,7 @@ export function EditLinkDialog({ item, open, onOpenChange }: EditLinkDialogProps
       description: item.description ?? "",
     });
     setError(null);
-  }, [item, open]);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

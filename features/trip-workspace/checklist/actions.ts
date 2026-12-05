@@ -248,7 +248,7 @@ Return ONLY a valid JSON array of objects with keys "title" (concise actionable 
           const parsed = JSON.parse(jsonMatch[0]);
           if (Array.isArray(parsed) && parsed.length > 0) {
             generatedItems = parsed
-              .map((item: any) => ({
+              .map((item: { title?: string; category?: string }) => ({
                 title: String(item.title || "").trim(),
                 category: String(item.category || "Preparation").trim(),
               }))

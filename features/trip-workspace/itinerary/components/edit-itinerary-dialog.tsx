@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Loader2 } from "lucide-react";
@@ -63,7 +63,9 @@ export function EditItineraryDialog({
 
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousInput, setPreviousInput] = useState({ item, open });
+  if (previousInput.item !== item || previousInput.open !== open) {
+    setPreviousInput({ item, open });
     setFormData({
       title: item.title,
       dayNumber: item.dayNumber || 1,
@@ -74,7 +76,7 @@ export function EditItineraryDialog({
       description: item.description ?? "",
     });
     setError(null);
-  }, [item, open]);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

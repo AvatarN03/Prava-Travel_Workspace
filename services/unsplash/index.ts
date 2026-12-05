@@ -56,7 +56,13 @@ export async function searchTourCoverImages(
       return { success: true, images: getFallbackCoverImages(page), source: "fallback" };
     }
 
-    const formattedImages: UnsplashImage[] = results.map((item: any) => ({
+    const formattedImages: UnsplashImage[] = results.map((item: {
+      id: string;
+      urls: { raw: string };
+      alt_description?: string | null;
+      description?: string | null;
+      user?: { name?: string; links?: { html?: string } };
+    }) => ({
       id: item.id,
       url: `${item.urls.raw}&auto=format&fit=crop&w=1080&q=80`,
       thumbUrl: `${item.urls.raw}&auto=format&fit=crop&w=360&q=80`,

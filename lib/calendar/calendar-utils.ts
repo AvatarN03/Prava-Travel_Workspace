@@ -153,7 +153,7 @@ export function buildItineraryItemGoogleCalendarUrl(
   }
 
   // Check if we have timed slots
-  let startDate = new Date(eventDate);
+  const startDate = new Date(eventDate);
   let endDate = new Date(eventDate);
   let isAllDay = true;
 
@@ -302,7 +302,7 @@ export function generateTripIcs(
     }
 
     let isAllDay = true;
-    let startDate = new Date(itemDate);
+    const startDate = new Date(itemDate);
     let endDate = new Date(itemDate);
 
     if (item.startTime) {

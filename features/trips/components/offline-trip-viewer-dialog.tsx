@@ -52,29 +52,40 @@ export function OfflineTripViewerDialog({
   initialTrip,
 }: OfflineTripViewerDialogProps) {
   const [trip, setTrip] = useState<OfflineTripPayload | null>(initialTrip || null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(open && tripId && initialTrip?.id !== tripId));
   const [activeTab, setActiveTab] = useState<string>("itinerary");
   const [selectedDay, setSelectedDay] = useState<number | "ALL">("ALL");
+  const [previousInput, setPreviousInput] = useState({ open, tripId, initialTrip });
+
+  if (previousInput.open !== open || previousInput.tripId !== tripId || previousInput.initialTrip !== initialTrip) {
+    setPreviousInput({ open, tripId, initialTrip });
+    if (open && tripId) {
+      if (initialTrip?.id === tripId) {
+        setTrip(initialTrip);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
+    }
+  }
 
   useEffect(() => {
     if (!open || !tripId) return;
 
-    if (initialTrip && initialTrip.id === tripId) {
-      setTrip(initialTrip);
-      return;
-    }
+    if (initialTrip && initialTrip.id === tripId) return;
 
-    setIsLoading(true);
+    let cancelled = false;
     getOfflineTripById(tripId)
       .then((cached) => {
-        setTrip(cached);
+        if (!cancelled) setTrip(cached);
       })
       .catch((err) => {
         console.warn("[OfflineTripViewer] Failed to load offline trip:", err);
       })
       .finally(() => {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       });
+    return () => { cancelled = true; };
   }, [open, tripId, initialTrip]);
 
   // Distinct day numbers in itinerary

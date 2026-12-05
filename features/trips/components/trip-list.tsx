@@ -57,8 +57,19 @@ interface TripListProps {
 
 export function TripList({ initialTrips, tripUsage }: TripListProps) {
   const { isOnline, lastSyncLabel } = useOfflineSyncContext();
-  const [trips, setTrips] = useState<Trip[]>(initialTrips);
-  const [isShowingOfflineData, setIsShowingOfflineData] = useState(false);
+  const [offlineTrips, setOfflineTrips] = useState<Trip[] | null>(null);
+  const [previousOnline, setPreviousOnline] = useState(isOnline);
+  const [previousInitialTrips, setPreviousInitialTrips] = useState(initialTrips);
+  if (previousOnline !== isOnline) {
+    setPreviousOnline(isOnline);
+    if (isOnline) setOfflineTrips(null);
+  }
+  if (previousInitialTrips !== initialTrips) {
+    setPreviousInitialTrips(initialTrips);
+    setOfflineTrips(null);
+  }
+  const isShowingOfflineData = !isOnline && offlineTrips !== null;
+  const trips = isShowingOfflineData ? offlineTrips : initialTrips;
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<TripViewMode>("grid");
@@ -67,8 +78,10 @@ export function TripList({ initialTrips, tripUsage }: TripListProps) {
 
   // Sync with initial trips or offline cache
   useEffect(() => {
+    let cancelled = false;
     if (!isOnline) {
       getOfflineTrips().then((cachedTrips) => {
+        if (cancelled) return;
         if (cachedTrips && cachedTrips.length > 0) {
           const mappedTrips = cachedTrips.map((t) => ({
             ...t,
@@ -81,17 +94,13 @@ export function TripList({ initialTrips, tripUsage }: TripListProps) {
             completedTasksCount: t.checklistItems?.filter((c) => c.isCompleted).length || 0,
             totalSpend: t.expenses?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0,
           })) as unknown as Trip[];
-          setTrips(mappedTrips);
-          setIsShowingOfflineData(true);
+          setOfflineTrips(mappedTrips);
         } else {
-          setTrips(initialTrips);
-          setIsShowingOfflineData(false);
+          setOfflineTrips(null);
         }
       });
-    } else {
-      setTrips(initialTrips);
-      setIsShowingOfflineData(false);
     }
+    return () => { cancelled = true; };
   }, [isOnline, initialTrips]);
 
   // Overall metric aggregations

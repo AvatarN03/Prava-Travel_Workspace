@@ -42,7 +42,6 @@ export function ImportFromVaultDialog({
 
   useEffect(() => {
     if (open) {
-      setIsLoading(true);
       getVaultLinks()
         .then((res) => {
           if (res.success && res.data) {
@@ -78,7 +77,10 @@ export function ImportFromVaultDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(nextOpen) => {
+      if (nextOpen) setIsLoading(true);
+      setOpen(nextOpen);
+    }}>
       <DialogTrigger asChild>
         {trigger || (
           <Button

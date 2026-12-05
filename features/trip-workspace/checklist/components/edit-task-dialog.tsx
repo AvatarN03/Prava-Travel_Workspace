@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Loader2 } from "lucide-react";
@@ -56,7 +56,9 @@ export function EditTaskDialog({ item, open, onOpenChange }: EditTaskDialogProps
 
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousInput, setPreviousInput] = useState({ item, open });
+  if (previousInput.item !== item || previousInput.open !== open) {
+    setPreviousInput({ item, open });
     setFormData({
       title: item.title,
       category: item.category ?? "General",
@@ -65,7 +67,7 @@ export function EditTaskDialog({ item, open, onOpenChange }: EditTaskDialogProps
         : "",
     });
     setError(null);
-  }, [item, open]);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

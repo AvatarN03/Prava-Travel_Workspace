@@ -80,8 +80,14 @@ export function CreateTripDialog({
 
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
   const [images, setImages] = useState<UnsplashImage[]>([]);
-  const [imagesLoading, setImagesLoading] = useState(false);
+  const [imagesLoading, setImagesLoading] = useState(isOpen);
   const [imagePage, setImagePage] = useState(1);
+  const [previousOpen, setPreviousOpen] = useState(isOpen);
+
+  if (previousOpen !== isOpen) {
+    setPreviousOpen(isOpen);
+    if (isOpen && images.length === 0) setImagesLoading(true);
+  }
 
   const [userAiAutoPropose, setUserAiAutoPropose] = useState<boolean>(true);
   const [generateProposal, setGenerateProposal] = useState<boolean>(false);
@@ -105,7 +111,6 @@ export function CreateTripDialog({
   // Fetch tour-vibe cover images from server action
   const fetchCoverImages = useCallback(async (destination: string, page: number = 1) => {
     try {
-      setImagesLoading(true);
       const res = await getDestinationCoverImages(destination, page);
       if (res.success && res.images?.length > 0) {
         setImages(res.images);
@@ -119,10 +124,22 @@ export function CreateTripDialog({
 
   // Initial load of fallback images when dialog opens (zero Unsplash API rate limit consumption)
   useEffect(() => {
-    if (isOpen && images.length === 0) {
-      fetchCoverImages("", 1);
-    }
-  }, [isOpen, fetchCoverImages, images.length]);
+    if (!isOpen || images.length !== 0) return;
+    let cancelled = false;
+    getDestinationCoverImages("", 1)
+      .then((res) => {
+        if (cancelled) return;
+        setImagesLoading(false);
+        if (res.success && res.images?.length > 0) setImages(res.images);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("Failed to load cover images:", err);
+          setImagesLoading(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [isOpen, images.length]);
 
   // Clean up timer on unmount
   useEffect(() => {
@@ -146,12 +163,14 @@ export function CreateTripDialog({
 
     // If destination is empty, serve local fallbacks with zero Unsplash API calls
     if (!trimmed) {
+      setImagesLoading(true);
       fetchCoverImages("", 1);
       return;
     }
 
     // Only query Unsplash API when user has typed a destination
     debounceTimerRef.current = setTimeout(() => {
+      setImagesLoading(true);
       fetchCoverImages(trimmed, 1);
     }, 400);
   }, [fetchCoverImages]);
@@ -160,6 +179,7 @@ export function CreateTripDialog({
     e.preventDefault();
     const nextPage = imagePage + 1;
     setImagePage(nextPage);
+    setImagesLoading(true);
     fetchCoverImages(lastSearchedDest.current, nextPage);
   };
 

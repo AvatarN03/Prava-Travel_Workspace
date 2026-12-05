@@ -150,21 +150,21 @@ export function OverviewDashboard({
   }, [expenses]);
 
   // Today or Upcoming activities
-  const activeActivities = useMemo(() => {
+  const activeActivities = (() => {
     if (itinerary.length === 0) return [];
     if (tripTimelineStatus === "ACTIVE_TODAY") {
       const today = itinerary.filter((i) => (i.dayNumber || 1) === activeDayNumber);
       if (today.length > 0) return today;
     }
     return itinerary.slice(0, 4);
-  }, [itinerary, tripTimelineStatus, activeDayNumber]);
+  })();
 
   // Current or Next stay
-  const currentStay = useMemo(() => {
+  const currentStay = (() => {
     if (accommodations.length === 0) return null;
     const future = accommodations.find((a) => a.checkOut && new Date(a.checkOut) >= now);
     return future || accommodations[0];
-  }, [accommodations, now]);
+  })();
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
