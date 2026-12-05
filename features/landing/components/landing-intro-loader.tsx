@@ -17,10 +17,12 @@ export function LandingIntroLoader({ onDissolve, onComplete }: LandingIntroLoade
   const [stage, setStage] = useState<"initial" | "brand" | "slide-tag" | "dissolve">("initial");
 
   const onDissolveRef = useRef(onDissolve);
-  onDissolveRef.current = onDissolve;
-
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    onDissolveRef.current = onDissolve;
+    onCompleteRef.current = onComplete;
+  }, [onDissolve, onComplete]);
 
   useEffect(() => {
     // Stage 1: Brand Logo & Name appear smoothly

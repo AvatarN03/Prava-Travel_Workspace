@@ -186,6 +186,20 @@ export function TravelEssentialsShell({
 
   // Track visited tabs to lazy-mount components on their first click, then retain them in DOM
   const [visitedTabs, setVisitedTabs] = useState<Set<TabType>>(() => new Set([activeTab]));
+  const queryString = searchParams.toString();
+  const [previousQueryString, setPreviousQueryString] = useState(queryString);
+
+  if (previousQueryString !== queryString) {
+    setPreviousQueryString(queryString);
+    const rawQueryTab = searchParams.get("tab");
+    const normalized = rawQueryTab === "emergency" ? "guide" : (rawQueryTab as TabType | null);
+    const target: TabType = normalized && TABS.some((tab) => tab.id === normalized) ? normalized : "currency";
+    setActiveTab(target);
+    setVisitedTabs((previous) => {
+      if (previous.has(target)) return previous;
+      return new Set([...previous, target]);
+    });
+  }
 
   // Find metadata for the currently active tab
   const activeTabMeta = TABS.find((t) => t.id === activeTab) || TABS[0];
@@ -229,22 +243,6 @@ export function TravelEssentialsShell({
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
-
-  // Synchronize when URL search param ?tab= changes (e.g. from desktop sidebar clicks)
-  useEffect(() => {
-    const rawQueryTab = searchParams.get("tab");
-    const normalized =
-      rawQueryTab === "emergency" ? "guide" : (rawQueryTab as TabType | null);
-    const target: TabType =
-      normalized && TABS.some((t) => t.id === normalized) ? normalized : "currency";
-    setActiveTab(target);
-    setVisitedTabs((prev) => {
-      if (prev.has(target)) return prev;
-      const nextSet = new Set(prev);
-      nextSet.add(target);
-      return nextSet;
-    });
-  }, [searchParams]);
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6">

@@ -68,7 +68,7 @@ export function WorkspaceShowcaseCanvas({
                           </Badge>
                         </div>
                         <p className="text-xs text-zinc-500 mt-1">
-                          Amer Fort & Pink City corridor · Today's base: Jaipur
+                          Amer Fort & Pink City corridor · Today&apos;s base: Jaipur
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5 text-xs text-zinc-500">
@@ -87,7 +87,7 @@ export function WorkspaceShowcaseCanvas({
                       <div className="rounded-xs border border-zinc-200/90 dark:border-zinc-800 p-4 sm:p-5 space-y-4 bg-zinc-50/70 dark:bg-zinc-950/70 flex flex-col justify-between">
                         <div className="space-y-3">
                           <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-zinc-500">
-                            <span className="font-medium">Today's Route</span>
+                            <span className="font-medium">Today&apos;s Route</span>
                             <button
                               type="button"
                       onClick={() => onTabChange("itinerary")}
@@ -585,7 +585,7 @@ export function WorkspaceShowcaseCanvas({
                         <div className="rounded-xs border border-zinc-200 dark:border-zinc-800 p-4 bg-zinc-50/70 dark:bg-zinc-950/70 space-y-2">
                           <div className="flex items-center justify-between text-[11px] text-zinc-500">
                             <span className="font-medium text-primary">PINNED NOTE · LOCAL ARTISANS</span>
-                            <span>Kabir's verified advice</span>
+                            <span>Kabir&apos;s verified advice</span>
                           </div>
                           <h5 className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
                             Old Jaipur Bazaars & Evening Stepwells

@@ -43,10 +43,13 @@ function AuthForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(() => searchParams.get("error"));
   const [forgotSent, setForgotSent] = useState(false);
+  const queryString = searchParams.toString();
+  const [previousQueryString, setPreviousQueryString] = useState(queryString);
 
-  useEffect(() => {
+  if (previousQueryString !== queryString) {
+    setPreviousQueryString(queryString);
     const tab = searchParams.get("tab");
     if (tab === "signup") {
       setAuthMode("signup");
@@ -57,10 +60,12 @@ function AuthForm() {
     }
 
     const errorParam = searchParams.get("error");
-    if (errorParam) {
-      setErrorMessage(errorParam);
-      toast.error(errorParam, { id: "auth-error-param" });
-    }
+    if (errorParam) setErrorMessage(errorParam);
+  }
+
+  useEffect(() => {
+    const errorParam = searchParams.get("error");
+    if (errorParam) toast.error(errorParam, { id: "auth-error-param" });
   }, [searchParams]);
 
   const supabase = createClient();

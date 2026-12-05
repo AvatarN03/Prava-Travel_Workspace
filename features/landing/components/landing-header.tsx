@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -21,16 +21,14 @@ interface LandingHeaderProps {
   user: User | null;
 }
 
+const subscribeMounted = () => () => {};
+
 export function LandingHeader({ user }: LandingHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSectionTheme, setActiveSectionTheme] = useState<"light" | "dark">("light");
   const [activeSectionAlwaysDark, setActiveSectionAlwaysDark] = useState(false);
   const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
 
   // Detect which section is currently positioned beneath the sticky navbar
   const evaluateNavbarTheme = useCallback(() => {
@@ -69,10 +67,11 @@ export function LandingHeader({ user }: LandingHeaderProps) {
 
   useEffect(() => {
     let ticking = false;
+    let frameId = 0;
 
     const onScroll = () => {
       if (!ticking) {
-        window.requestAnimationFrame(() => {
+        frameId = window.requestAnimationFrame(() => {
           evaluateNavbarTheme();
           ticking = false;
         });
@@ -80,11 +79,12 @@ export function LandingHeader({ user }: LandingHeaderProps) {
       }
     };
 
-    evaluateNavbarTheme();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", evaluateNavbarTheme, { passive: true });
 
     return () => {
+      window.cancelAnimationFrame(frameId);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", evaluateNavbarTheme);
     };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Moon, Sun } from "lucide";
 import { MorphIcon } from "morphicons/react";
@@ -21,24 +21,16 @@ interface ThemeToggleProps {
   iconSize?: number;
 }
 
+const subscribeMounted = () => () => {};
+
 export function ThemeToggle({ className, iconSize = 19 }: ThemeToggleProps) {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
   const [displayDark, setDisplayDark] = useState<boolean | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const isCurrentDark = mounted && (resolvedTheme === "dark" || theme === "dark");
   const activeDark = displayDark !== null ? displayDark : isCurrentDark;
-
-  useEffect(() => {
-    if (mounted && displayDark === null) {
-      setDisplayDark(isCurrentDark);
-    }
-  }, [isCurrentDark, mounted, displayDark]);
 
   const toggleTheme = () => {
     if (isTransitioning) return;

@@ -91,7 +91,7 @@ export function ExpensesSection() {
             transition={{ duration: 0.7, delay: 0.25, ease: easeDecelerate }}
           >
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 font-normal leading-relaxed break-words [text-wrap:balance]">
-              Travel expenses shouldn't feel like spreadsheets. Prava records stays, transit
+              Travel expenses shouldn&apos;t feel like spreadsheets. Prava records stays, transit
               fares, dining, and activity tickets with live spot currency conversions, category
               headroom meters, and offline entry.
             </p>

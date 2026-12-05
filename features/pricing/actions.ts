@@ -70,7 +70,7 @@ export async function getAccountUsage(): Promise<{
     }
 
     // Helper to calculate cycle start, end, and renewal dates
-    let baseYear = now.getFullYear();
+    const baseYear = now.getFullYear();
     let baseMonth = now.getMonth();
     if (anchorDay > 1 && now.getDate() < anchorDay) {
       baseMonth -= 1;
@@ -602,7 +602,7 @@ export async function createPolarCustomerPortalSession(): Promise<{
       };
     }
 
-    let session: any = null;
+    let session: Awaited<ReturnType<ReturnType<typeof getPolarClient>["customerSessions"]["create"]>> | null = null;
     let scopeErrorOccurred = false;
 
     try {
@@ -615,10 +615,10 @@ export async function createPolarCustomerPortalSession(): Promise<{
             customerId: sub.polarCustomerId,
             returnUrl,
           });
-        } catch (firstErr: any) {
-          const errMsg = firstErr?.message || JSON.stringify(firstErr);
+        } catch (firstErr: unknown) {
+          const errMsg = firstErr instanceof Error ? firstErr.message : JSON.stringify(firstErr);
           console.warn("[Polar Customer Portal] Session creation via customerId failed:", errMsg);
-          if (errMsg.includes("insufficient_scope") || firstErr?.status === 403) {
+          if (errMsg?.includes("insufficient_scope") || (typeof firstErr === "object" && firstErr !== null && "status" in firstErr && firstErr.status === 403)) {
             scopeErrorOccurred = true;
           }
         }
@@ -631,10 +631,10 @@ export async function createPolarCustomerPortalSession(): Promise<{
             externalCustomerId: user.id,
             returnUrl,
           });
-        } catch (secondErr: any) {
-          const errMsg = secondErr?.message || JSON.stringify(secondErr);
+        } catch (secondErr: unknown) {
+          const errMsg = secondErr instanceof Error ? secondErr.message : JSON.stringify(secondErr);
           console.warn("[Polar Customer Portal] Session creation via externalCustomerId failed:", errMsg);
-          if (errMsg.includes("insufficient_scope") || secondErr?.status === 403) {
+          if (errMsg?.includes("insufficient_scope") || (typeof secondErr === "object" && secondErr !== null && "status" in secondErr && secondErr.status === 403)) {
             scopeErrorOccurred = true;
           }
         }

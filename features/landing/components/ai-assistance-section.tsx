@@ -118,7 +118,7 @@ export function AiAssistanceSection() {
           >
             <p className="text-sm sm:text-base text-muted-foreground font-normal leading-relaxed wrap-break-word text-balance">
               Prava Assist is not an autonomous bot taking over your plans—it is an
-              intelligent thinking partner grounded directly in your trip's real
+              intelligent thinking partner grounded directly in your trip&apos;s real
               constraints. AI drafts proposals. You stay in full control.
             </p>
           </motion.div>
@@ -149,7 +149,7 @@ export function AiAssistanceSection() {
             {/* User Prompt Row with Default User Image from /avatars/default-avatar.jpg */}
             <div className="flex items-start justify-end gap-2 sm:gap-4 min-w-0">
               <p className="text-right text-xs sm:text-sm font-medium text-foreground wrap-break-word flex-1 min-w-0 pt-0.5 sm:pt-1.5">
-                "{activePrompt}"
+                &quot;{activePrompt}&quot;
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -198,7 +198,7 @@ export function AiAssistanceSection() {
 
                 {/* Narrative Summary */}
                 <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed wrap-break-word">
-                  Here's an optimized schedule for tomorrow. By visiting Amer early in the morning,
+                  Here&apos;s an optimized schedule for tomorrow. By visiting Amer early in the morning,
                   you avoid the harsh desert sun and gain an unhurried shaded lunch before
                   climbing to Nahargarh for sunset.
                 </p>
@@ -335,7 +335,7 @@ export function AiAssistanceSection() {
                         }}
                         className={`text-[11px] px-2.5 py-1.5 rounded-sm border border-border bg-muted/50 text-muted-foreground hover:border-border hover:text-foreground transition-colors cursor-pointer text-left wrap-break-word max-w-full ${i >= 2 ? "hidden sm:block" : ""}`}
                       >
-                        "{p}"
+                        &quot;{p}&quot;
                       </button>
                     ))}
                   </div>

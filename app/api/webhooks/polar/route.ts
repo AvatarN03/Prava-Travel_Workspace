@@ -8,6 +8,25 @@ import { isStaleSubscriptionEvent } from "@/services/subscription/webhook-order"
 
 export const dynamic = "force-dynamic";
 
+interface PolarWebhookEvent {
+  timestamp: string;
+  type: string;
+  data?: {
+    id?: string;
+    customer_id?: string;
+    product_id?: string;
+    status?: string;
+    modified_at?: string | null;
+    created_at?: string | null;
+    current_period_start?: string | null;
+    current_period_end?: string | null;
+    cancel_at_period_end?: boolean | null;
+    customer?: { external_id?: string | null; external_customer_id?: string | null; email?: string | null } | null;
+    metadata?: { userId?: string | null } | null;
+    customer_metadata?: { userId?: string | null } | null;
+  } | null;
+}
+
 /**
  * Verify incoming webhook payload using Standard Webhooks specification.
  * Polar sandbox and production issue secrets with a `whsec_` prefix containing a base64-encoded key.
@@ -17,7 +36,7 @@ function verifyWebhookPayload(
   rawBody: string,
   headers: Record<string, string>,
   secret: string
-): any {
+): unknown {
   // Strategy 1: Standard Webhooks native verify (handles `whsec_<base64>` correctly)
   try {
     const wh = new Webhook(secret);
@@ -77,13 +96,13 @@ export async function POST(req: NextRequest) {
   const rawBody = await req.text();
   const headers = Object.fromEntries(req.headers.entries());
 
-  let event: any;
+  let event: PolarWebhookEvent;
 
   // 2. Verify signature before parsing or trusting any payload
   try {
     verifyWebhookPayload(rawBody, headers, webhookSecret);
     // Keep Polar's original field names regardless of the verification strategy.
-    event = JSON.parse(rawBody);
+    event = JSON.parse(rawBody) as PolarWebhookEvent;
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : "Invalid signature";
     console.warn("[Polar Webhook] Signature verification rejected request:", errMsg);

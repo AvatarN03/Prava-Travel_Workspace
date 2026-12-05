@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { Monitor, Share, Smartphone } from "lucide-react";
@@ -48,6 +49,13 @@ const PwaContext = createContext<PwaContextValue>({
   promptInstall: async () => {},
 });
 
+const subscribeDevice = () => () => {};
+
+function isIosDevice() {
+  return /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase()) &&
+    !(window as unknown as { MSStream?: boolean }).MSStream;
+}
+
 export function usePwa() {
   return useContext(PwaContext);
 }
@@ -58,7 +66,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
-  const [isIos, setIsIos] = useState(false);
+  const isIos = useSyncExternalStore(subscribeDevice, isIosDevice, () => false);
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
@@ -116,13 +124,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       setIsStandalone(e.matches);
     };
     mediaQuery.addEventListener("change", handleMediaChange);
-
-    // 3. Detect iOS Safari
-    const ua = window.navigator.userAgent.toLowerCase();
-    const isIosDevice =
-      /iphone|ipad|ipod/.test(ua) &&
-      !(window as unknown as { MSStream?: boolean }).MSStream;
-    setIsIos(isIosDevice);
 
     // 4. Listen for Chromium beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {

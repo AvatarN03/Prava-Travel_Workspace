@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -46,15 +46,17 @@ export function Calendar({
   const [currentMonth, setCurrentMonth] = useState<Date>(() => {
     return selected ? new Date(selected) : new Date();
   });
+  const [previousSelected, setPreviousSelected] = useState(selected);
 
-  useEffect(() => {
+  if (previousSelected !== selected) {
+    setPreviousSelected(selected);
     if (selected) {
       const d = new Date(selected);
       if (!isNaN(d.getTime())) {
         setCurrentMonth(d);
       }
     }
-  }, [selected]);
+  }
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();

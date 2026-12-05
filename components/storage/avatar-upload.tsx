@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -24,14 +24,15 @@ export function AvatarUpload({
   allowRemove = true,
 }: AvatarUploadProps) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(currentAvatarUrl || null);
+  const [previousAvatarUrl, setPreviousAvatarUrl] = useState(currentAvatarUrl);
   const [isUploading, setIsUploading] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Keep local state in sync when parent profile updates
-  useEffect(() => {
+  if (previousAvatarUrl !== currentAvatarUrl) {
+    setPreviousAvatarUrl(currentAvatarUrl);
     setAvatarUrl(currentAvatarUrl || null);
-  }, [currentAvatarUrl]);
+  }
 
   const sizeClasses =
     size === "lg"

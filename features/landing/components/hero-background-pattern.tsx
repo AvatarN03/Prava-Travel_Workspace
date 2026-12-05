@@ -166,7 +166,7 @@ export function HeroBackgroundPattern() {
 
         const step = 12;
         let first = true;
-        let midX = width * 0.45;
+        const midX = width * 0.45;
         let midY = 0;
 
         for (let x = -20; x <= width + 20; x += step) {

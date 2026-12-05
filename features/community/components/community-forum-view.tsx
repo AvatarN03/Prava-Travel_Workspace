@@ -76,14 +76,17 @@ interface CommunityForumViewProps {
   userTrips?: UserTripOption[];
 }
 
+const EMPTY_POSTS: ForumPost[] = [];
+
 export function CommunityForumView({
-  initialPosts = [],
+  initialPosts = EMPTY_POSTS,
   userTrips = [],
 }: CommunityForumViewProps) {
   const [activeCategory, setActiveCategory] = useState<ForumCategory>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const [posts, setPosts] = useState<ForumPost[]>(initialPosts);
+  const [previousInitialPosts, setPreviousInitialPosts] = useState(initialPosts);
   const [newDiscussionOpen, setNewDiscussionOpen] = useState(false);
   const [isFetching, startTransition] = useTransition();
   const [isSearchPending, setIsSearchPending] = useState(false);
@@ -91,9 +94,10 @@ export function CommunityForumView({
   const isInitialSearch = useRef(true);
   const skipNextSearchRequest = useRef(false);
 
-  useEffect(() => {
+  if (previousInitialPosts !== initialPosts) {
+    setPreviousInitialPosts(initialPosts);
     setPosts(initialPosts);
-  }, [initialPosts]);
+  }
 
   const bookmarkedCount = useMemo(
     () => posts.filter((post) => post.hasSaved).length,
