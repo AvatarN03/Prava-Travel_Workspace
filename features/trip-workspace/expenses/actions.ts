@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { syncUserProfile } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { verifyTripOwnership } from "../common/auth-check";
 
@@ -36,7 +37,7 @@ export async function createExpense(input: CreateExpenseInput) {
         profileId: user?.id || null,
         tripId,
         title,
-        amount,
+        amount: toMinorUnits(amount),
         currency: currency || "USD",
         category,
         date: date ? new Date(date) : new Date(),
@@ -49,7 +50,7 @@ export async function createExpense(input: CreateExpenseInput) {
     revalidatePath(`/trips/${tripId}/overview`);
     revalidatePath("/dashboard");
 
-    return { success: true, data: item };
+    return { success: true, data: { ...item, amount: fromMinorUnits(item.amount) } };
   } catch (error) {
     console.error("Error creating expense:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to record expense" };
@@ -73,7 +74,7 @@ export async function updateExpense(input: UpdateExpenseInput) {
       where: { id, tripId },
       data: {
         title,
-        amount,
+        amount: toMinorUnits(amount),
         currency: currency || "USD",
         category,
         date: date ? new Date(date) : new Date(),
@@ -86,7 +87,7 @@ export async function updateExpense(input: UpdateExpenseInput) {
     revalidatePath(`/trips/${tripId}/overview`);
     revalidatePath("/dashboard");
 
-    return { success: true, data: updated };
+    return { success: true, data: { ...updated, amount: fromMinorUnits(updated.amount) } };
   } catch (error) {
     console.error("Error updating expense:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to update expense" };
@@ -154,7 +155,7 @@ export async function createGeneralTravelExpense(input: CreateGeneralExpenseInpu
         profileId: profile.id,
         tripId: null,
         title,
-        amount,
+        amount: toMinorUnits(amount),
         currency: currency || "USD",
         category,
         date: date ? new Date(date) : new Date(),
@@ -164,7 +165,7 @@ export async function createGeneralTravelExpense(input: CreateGeneralExpenseInpu
     });
 
     revalidatePath("/dashboard");
-    return { success: true, data: item };
+    return { success: true, data: { ...item, amount: fromMinorUnits(item.amount) } };
   } catch (error) {
     console.error("Error creating general travel expense:", error);
     return {
@@ -199,7 +200,10 @@ export async function getGeneralTravelExpenses() {
       orderBy: { date: "desc" },
     });
 
-    return { success: true, data: items };
+    return {
+      success: true,
+      data: items.map((item) => ({ ...item, amount: fromMinorUnits(item.amount) })),
+    };
   } catch (error) {
     console.error("Error fetching general travel expenses:", error);
     return { success: false, error: "Failed to load expenses", data: [] };
@@ -262,16 +266,16 @@ export async function updateTripBudget(tripId: string, budget: number | string |
 
     let parsedBudget: number | null = null;
     if (budget !== null && budget !== undefined) {
-      const num = typeof budget === "string" ? parseFloat(budget.replace(/[^0-9.]/g, "")) : Number(budget);
-      if (!isNaN(num) && num > 0) {
-        parsedBudget = num;
-      }
+      if (typeof budget === "string" && budget.trim() === "") return { success: false, error: "Invalid budget" };
+      const num = typeof budget === "string" ? Number(budget) : budget;
+      if (!Number.isFinite(num) || num < 0.01) return { success: false, error: "Invalid budget" };
+      parsedBudget = num;
     }
 
     const updated = await db.trip.update({
       where: { id: tripId },
       data: {
-        budget: parsedBudget,
+        budget: toMinorUnits(parsedBudget),
       },
       select: { id: true, budget: true },
     });
@@ -280,7 +284,10 @@ export async function updateTripBudget(tripId: string, budget: number | string |
     revalidatePath(`/trips/${tripId}/overview`);
     revalidatePath("/dashboard");
 
-    return { success: true, data: updated };
+    return {
+      success: true,
+      data: { ...updated, budget: fromMinorUnits(updated.budget) },
+    };
   } catch (error) {
     console.error("Error updating trip budget:", error);
     return {

@@ -4,6 +4,7 @@ import { OverviewDashboard } from "@/features/trip-workspace";
 
 import { verifyTripOwnership } from "@/features/trip-workspace/common/auth-check";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 
 interface OverviewPageProps {
   params: Promise<{
@@ -59,9 +60,9 @@ export default async function OverviewPage({ params }: OverviewPageProps) {
     <div className="space-y-4">
       <OverviewDashboard
         trip={trip}
-        itinerary={itinerary}
-        accommodations={accommodations}
-        expenses={expenses}
+        itinerary={itinerary.map((item) => ({ ...item, cost: fromMinorUnits(item.cost) }))}
+        accommodations={accommodations.map((item) => ({ ...item, cost: fromMinorUnits(item.cost) }))}
+        expenses={expenses.map((item) => ({ ...item, amount: fromMinorUnits(item.amount) }))}
         notes={notes}
         checklist={checklist}
         links={links}

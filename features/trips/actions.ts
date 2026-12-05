@@ -5,6 +5,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { deleteUnusedTripCoverImage } from "@/features/storage";
 import { syncUserProfile } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { hasActiveProSubscription } from "@/services/subscription/subscription-service";
 import { assertTripCapacity, getTripLimit } from "@/services/trips/trip-capacity";
@@ -161,7 +162,7 @@ export async function updateTrip(
     revalidatePath("/dashboard");
     revalidateTag("templates-feed", "max");
 
-    return { success: true, data: updated };
+    return { success: true, data: { ...updated, budget: fromMinorUnits(updated.budget) } };
   } catch (error) {
     console.error("Error updating trip:", error);
     return {
@@ -473,7 +474,7 @@ export async function getTrips(): Promise<Trip[]> {
     });
 
     return rawTrips.map((t) => {
-      const totalSpend = t.expenses.reduce((sum, e) => sum + e.amount, 0);
+      const totalSpend = fromMinorUnits(t.expenses.reduce((sum, e) => sum + e.amount, 0));
       const completedTasksCount = t.checklistItems.filter((c) => c.isCompleted).length;
 
       // Omit bulky arrays from returned object to keep payload lightweight
@@ -481,6 +482,7 @@ export async function getTrips(): Promise<Trip[]> {
 
       return {
         ...tripRest,
+        budget: fromMinorUnits(tripRest.budget),
         totalSpend,
         completedTasksCount,
       } as Trip;

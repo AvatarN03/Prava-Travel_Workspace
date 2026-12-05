@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
+import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { verifyTripOwnership } from "../common/auth-check";
 
 import {
@@ -37,7 +38,7 @@ export async function createAccommodation(input: CreateAccommodationInput) {
         checkOut: checkOut ? new Date(checkOut) : null,
         confirmationCode: confirmationCode || null,
         contactPhone: contactPhone || null,
-        cost: cost ?? null,
+        cost: toMinorUnits(cost),
         currency: currency || "USD",
         notes: notes || null,
       },
@@ -46,7 +47,7 @@ export async function createAccommodation(input: CreateAccommodationInput) {
     revalidatePath(`/trips/${tripId}/accommodations`);
     revalidatePath(`/trips/${tripId}/overview`);
 
-    return { success: true, data: item };
+    return { success: true, data: { ...item, cost: fromMinorUnits(item.cost) } };
   } catch (error) {
     console.error("Error creating accommodation:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to create stay" };
@@ -76,7 +77,7 @@ export async function updateAccommodation(input: UpdateAccommodationInput) {
         checkOut: checkOut ? new Date(checkOut) : null,
         confirmationCode: confirmationCode || null,
         contactPhone: contactPhone || null,
-        cost: cost ?? null,
+        cost: toMinorUnits(cost),
         currency: currency || "USD",
         notes: notes || null,
       },
@@ -85,7 +86,7 @@ export async function updateAccommodation(input: UpdateAccommodationInput) {
     revalidatePath(`/trips/${tripId}/accommodations`);
     revalidatePath(`/trips/${tripId}/overview`);
 
-    return { success: true, data: updated };
+    return { success: true, data: { ...updated, cost: fromMinorUnits(updated.cost) } };
   } catch (error) {
     console.error("Error updating accommodation:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to update stay" };

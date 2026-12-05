@@ -2,7 +2,19 @@ import { cache } from "react";
 
 import { syncUserProfile } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
+
+/** Maps DB minor-unit monetary fields on a Trip result to major units for the client. */
+function toMajor<T extends { budget?: number | null; expenses?: { amount: number }[] }>(
+  row: T
+): T & { budget: number | null; expenses?: { amount: number }[] } {
+  return {
+    ...row,
+    budget: fromMinorUnits(row.budget),
+    expenses: row.expenses?.map((e) => ({ ...e, amount: fromMinorUnits(e.amount) })),
+  };
+}
 
 export const verifyTripOwnership = cache(async (tripId: string) => {
   if (!tripId || typeof tripId !== "string") {
@@ -24,7 +36,7 @@ export const verifyTripOwnership = cache(async (tripId: string) => {
         where: { id: tripId, isPublic: true },
       });
       if (publicTrip) {
-        return { authorized: true as const, user: null, trip: publicTrip, isOwner: false };
+        return { authorized: true as const, user: null, trip: toMajor(publicTrip), isOwner: false };
       }
     } catch {
       // ignore
@@ -64,7 +76,7 @@ export const verifyTripOwnership = cache(async (tripId: string) => {
   };
 
   // First check if user is owner by user.id or matching profile email
-  let ownedTrip = await db.trip.findFirst({
+  const ownedTrip = await db.trip.findFirst({
     where: {
       id: tripId,
       OR: [
@@ -84,7 +96,7 @@ export const verifyTripOwnership = cache(async (tripId: string) => {
         })
         .catch((e) => console.warn("Reconciled trip profileId:", e));
     }
-    return { authorized: true as const, user, trip: ownedTrip, isOwner: true };
+    return { authorized: true as const, user, trip: toMajor(ownedTrip), isOwner: true };
   }
 
   // If not owner, check if trip is public
@@ -97,7 +109,7 @@ export const verifyTripOwnership = cache(async (tripId: string) => {
   });
 
   if (publicTrip) {
-    return { authorized: true as const, user, trip: publicTrip, isOwner: false };
+    return { authorized: true as const, user, trip: toMajor(publicTrip), isOwner: false };
   }
 
   return { authorized: false as const, user, trip: null, isOwner: false };

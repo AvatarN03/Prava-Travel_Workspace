@@ -10,6 +10,7 @@ import type {
 
 import { syncUserProfile } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
 export type TripSummaryItem = Trip;
@@ -155,17 +156,29 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     }),
   ]);
 
-  const totalTrips = trips.length;
-  const activeTrips = trips.filter((t) => t.status === "ACTIVE").length;
-  const planningTrips = trips.filter((t) => t.status === "PLANNING").length;
-  const completedTrips = trips.filter((t) => t.status === "COMPLETED").length;
+  const convertExpenseAmount = (exp: Expense) => ({
+    ...exp,
+    amount: fromMinorUnits(exp.amount),
+  });
+
+  const normalizedTrips = trips.map((trip) => ({
+    ...trip,
+    budget: fromMinorUnits(trip.budget),
+    expenses: trip.expenses.map(convertExpenseAmount),
+  }));
+  const normalizedGeneralExpenses = generalExpenses.map(convertExpenseAmount);
+
+  const totalTrips = normalizedTrips.length;
+  const activeTrips = normalizedTrips.filter((t) => t.status === "ACTIVE").length;
+  const planningTrips = normalizedTrips.filter((t) => t.status === "PLANNING").length;
+  const completedTrips = normalizedTrips.filter((t) => t.status === "COMPLETED").length;
 
   let tripSpend = 0;
   let totalBudget = 0;
   let pendingTasksCount = 0;
   let totalItineraryCount = 0;
 
-  trips.forEach((trip) => {
+  normalizedTrips.forEach((trip) => {
     tripSpend += trip.expenses.reduce((acc, curr) => acc + curr.amount, 0);
     totalBudget += trip.budget ?? 0;
     const pendingItems = trip.checklistItems.filter((i) => !i.isCompleted);
@@ -174,7 +187,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 
   });
 
-  const generalSpend = generalExpenses.reduce((acc, curr) => acc + curr.amount, 0);
+  const generalSpend = normalizedGeneralExpenses.reduce((acc, curr) => acc + curr.amount, 0);
   const totalSpend = tripSpend + generalSpend;
 
   // Identify next upcoming/active trip:
@@ -186,14 +199,14 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     return startsBeforeOrToday && endsAfterOrToday;
   };
 
-  const activeTrip = trips.find(
+  const activeTrip = normalizedTrips.find(
     (t) => t.status === "ACTIVE" && isWithinTripDates(t)
   );
-  const upcomingPlanning = trips
+  const upcomingPlanning = normalizedTrips
     .filter((t) => t.status === "PLANNING" && t.startDate && new Date(t.startDate) >= now)
     .sort((a, b) => new Date(a.startDate!).getTime() - new Date(b.startDate!).getTime())[0];
 
-  const selectedTrip = activeTrip || upcomingPlanning || trips[0] || null;
+  const selectedTrip = activeTrip || upcomingPlanning || normalizedTrips[0] || null;
 
   let upcomingTripDetails: UpcomingTripDetails | null = null;
 
@@ -358,6 +371,6 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
       totalItineraryCount,
     },
     upcomingTrip: upcomingTripDetails,
-    generalExpenses,
+    generalExpenses: normalizedGeneralExpenses,
   };
 }

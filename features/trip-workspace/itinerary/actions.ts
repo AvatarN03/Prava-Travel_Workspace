@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
+import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { verifyTripOwnership } from "../common/auth-check";
 
 import {
@@ -37,7 +38,7 @@ export async function createItineraryItem(input: CreateItineraryInput) {
         description: description || null,
         location: location || null,
         category: category || "Activity",
-        cost: cost ?? null,
+        cost: toMinorUnits(cost),
         order: order ?? 0,
       },
     });
@@ -45,7 +46,7 @@ export async function createItineraryItem(input: CreateItineraryInput) {
     revalidatePath(`/trips/${tripId}/itinerary`);
     revalidatePath(`/trips/${tripId}/overview`);
 
-    return { success: true, data: item };
+    return { success: true, data: { ...item, cost: fromMinorUnits(item.cost) } };
   } catch (error) {
     console.error("Error creating itinerary item:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to create item" };
@@ -75,7 +76,7 @@ export async function updateItineraryItem(input: UpdateItineraryInput) {
         description: description || null,
         location: location || null,
         category: category || "Activity",
-        cost: cost ?? null,
+        cost: toMinorUnits(cost),
         order: order ?? 0,
       },
     });
@@ -83,7 +84,7 @@ export async function updateItineraryItem(input: UpdateItineraryInput) {
     revalidatePath(`/trips/${tripId}/itinerary`);
     revalidatePath(`/trips/${tripId}/overview`);
 
-    return { success: true, data: updated };
+    return { success: true, data: { ...updated, cost: fromMinorUnits(updated.cost) } };
   } catch (error) {
     console.error("Error updating itinerary item:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to update item" };

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MAX_MONEY } from "@/lib/money";
+
 export const aiProposalChangeSchema = z.object({
   id: z.string().default(() => Math.random().toString(36).substring(2, 9)),
   domain: z.enum(["itinerary", "accommodation"]),
@@ -12,7 +14,7 @@ export const aiProposalChangeSchema = z.object({
     time: z.string().nullable().optional(),
     location: z.string().nullable().optional(),
     category: z.string().nullable().optional(),
-    cost: z.number().nullable().optional(),
+    cost: z.number().min(0).max(MAX_MONEY).nullable().optional(),
     description: z.string().nullable().optional(),
 
     // Accommodation fields

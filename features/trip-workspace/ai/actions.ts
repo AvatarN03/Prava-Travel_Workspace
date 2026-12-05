@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import type { Prisma } from "@prisma/client";
+
 import { db } from "@/lib/db";
+import { toMinorUnits } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { buildTripContext } from "@/services/ai/context-builder";
 import { reserveAiCredits } from "@/services/ai/credit-reservation";
@@ -568,7 +571,7 @@ export async function sendTripMessage(tripId: string, prompt: string, conversati
           messageId: assistantMsg.id,
           status: "PENDING",
           summary: payload.summary,
-          payload: payload as any,
+          payload: payload as Prisma.InputJsonValue,
         },
       });
 
@@ -710,7 +713,7 @@ export async function acceptAiProposal(
                 time: change.data.time || null,
                 location: change.data.location || null,
                 category: change.data.category || "Activity",
-                cost: change.data.cost ?? null,
+                cost: toMinorUnits(change.data.cost),
                 description: change.data.description || null,
               },
             });
@@ -723,7 +726,7 @@ export async function acceptAiProposal(
                 ...(change.data.time !== undefined && { time: change.data.time }),
                 ...(change.data.location !== undefined && { location: change.data.location }),
                 ...(change.data.category !== undefined && { category: change.data.category }),
-                ...(change.data.cost !== undefined && { cost: change.data.cost }),
+                ...(change.data.cost !== undefined && { cost: toMinorUnits(change.data.cost) }),
                 ...(change.data.description !== undefined && { description: change.data.description }),
               },
             });
@@ -742,7 +745,7 @@ export async function acceptAiProposal(
                 address: change.data.address || null,
                 checkIn: change.data.checkIn ? new Date(change.data.checkIn) : null,
                 checkOut: change.data.checkOut ? new Date(change.data.checkOut) : null,
-                cost: change.data.cost ?? null,
+                cost: toMinorUnits(change.data.cost),
                 currency: change.data.currency || trip.profile?.defaultCurrency || "INR",
                 notes: change.data.notes || null,
               },
@@ -760,7 +763,7 @@ export async function acceptAiProposal(
                 ...(change.data.checkOut !== undefined && {
                   checkOut: change.data.checkOut ? new Date(change.data.checkOut) : null,
                 }),
-                ...(change.data.cost !== undefined && { cost: change.data.cost }),
+                ...(change.data.cost !== undefined && { cost: toMinorUnits(change.data.cost) }),
                 ...(change.data.currency ? { currency: change.data.currency } : {}),
                 ...(change.data.notes !== undefined && { notes: change.data.notes }),
               },

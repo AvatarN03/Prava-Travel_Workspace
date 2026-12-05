@@ -4,6 +4,7 @@ import { ItineraryView } from "@/features/trip-workspace";
 
 import { verifyTripOwnership } from "@/features/trip-workspace/common/auth-check";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 
 interface ItineraryPageProps {
   params: Promise<{
@@ -55,11 +56,16 @@ export default async function ItineraryPage({ params }: ItineraryPageProps) {
     ],
   });
 
+  const itemsWithMajorCosts = items.map((item) => ({
+    ...item,
+    cost: fromMinorUnits(item.cost),
+  }));
+
   return (
     <div className="space-y-4">
       <ItineraryView
         tripId={trip.id}
-        items={items}
+        items={itemsWithMajorCosts}
         tripTitle={trip.title}
         destination={trip.destination}
         tripStartDate={trip.startDate}

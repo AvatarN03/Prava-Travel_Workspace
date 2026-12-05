@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 import { isTripDatesPassed } from "@/lib/utils";
 import {
   assembleConversationalPrompt,
@@ -66,7 +67,7 @@ export async function buildTripContext(
   const userCurrency = userCurrencyParam || trip.profile?.defaultCurrency || "INR";
   const formatDate = (d?: Date | null) => (d ? new Date(d).toISOString().split("T")[0] : "Not set");
 
-  const totalSpent = trip.expenses.reduce((acc, curr) => acc + curr.amount, 0);
+  const totalSpent = fromMinorUnits(trip.expenses.reduce((acc, curr) => acc + curr.amount, 0));
   const pendingTasks = trip.checklistItems.filter((i) => !i.isCompleted);
   const completedTasks = trip.checklistItems.filter((i) => i.isCompleted);
 
@@ -77,7 +78,7 @@ export async function buildTripContext(
             (item) =>
               `- [ID: ${item.id}] Day ${item.dayNumber || 1}${item.time ? ` (${item.time})` : ""}: ${item.title}${
                 item.location ? ` @ ${item.location}` : ""
-              } [${item.category}]${item.cost !== null && item.cost !== undefined ? ` (Est. cost: ${userCurrency} ${item.cost})` : ""}${
+              } [${item.category}]${item.cost !== null && item.cost !== undefined ? ` (Est. cost: ${userCurrency} ${fromMinorUnits(item.cost)})` : ""}${
                 item.description ? ` - ${item.description}` : ""
               }`
           )
@@ -93,7 +94,7 @@ export async function buildTripContext(
                 acc.checkIn
               )}, Check-out: ${formatDate(acc.checkOut)}${
                 acc.confirmationCode ? `, Confirmation: #${acc.confirmationCode}` : ""
-              }${acc.cost !== null && acc.cost !== undefined ? `, Cost: ${acc.currency || userCurrency} ${acc.cost}` : ""}`
+              }${acc.cost !== null && acc.cost !== undefined ? `, Cost: ${acc.currency || userCurrency} ${fromMinorUnits(acc.cost)}` : ""}`
           )
           .join("\n")
       : "No lodging added yet.";
@@ -105,7 +106,7 @@ export async function buildTripContext(
           .slice(0, 10)
           .map(
             (exp) =>
-              `- ${exp.title}: ${exp.currency || userCurrency} ${exp.amount.toFixed(2)} [${exp.category}] on ${formatDate(exp.date)}`
+              `- ${exp.title}: ${exp.currency || userCurrency} ${fromMinorUnits(exp.amount).toFixed(2)} [${exp.category}] on ${formatDate(exp.date)}`
           )
           .join("\n")
       : "No expenses recorded yet.";
@@ -140,7 +141,7 @@ export async function buildTripContext(
     status: trip.status,
     isPastPlanning,
     userCurrency,
-    budget: trip.budget,
+    budget: fromMinorUnits(trip.budget),
   };
 
   const summaries = {

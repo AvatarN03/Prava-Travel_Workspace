@@ -64,7 +64,7 @@ model Trip {
   isPublic      Boolean    @default(false) @map("is_public")
   isTemplate    Boolean    @default(false) @map("is_template")
   coverImageUrl String?    @map("cover_image_url")
-  budget        Float?
+  budget        Int?                @map("budget_minor")
 
   profile         Profile          @relation(fields: [profileId], references: [id], onDelete: Cascade)
   itinerary       ItineraryItem[]
@@ -91,7 +91,7 @@ model ItineraryItem {
   description String?
   location    String?
   category    String?   @default("Activity")
-  cost        Float?
+  cost        Int?      @map("cost_minor")
   order       Int       @default(0)
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -111,7 +111,7 @@ model Accommodation {
   checkOut         DateTime? @map("check_out")
   confirmationCode String?   @map("confirmation_code")
   contactPhone     String?   @map("contact_phone")
-  cost             Float?
+  cost             Int?      @map("cost_minor")
   currency         String    @default("USD")
   notes            String?
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -127,7 +127,7 @@ model Expense {
   profileId String?  @map("profile_id") @db.Uuid
   tripId    String?  @map("trip_id") @db.Uuid
   title     String
-  amount    Float
+  amount    Int      @map("amount_minor")
   currency  String   @default("USD")
   category  String   @default("OTHER")
   date      DateTime @default(now())

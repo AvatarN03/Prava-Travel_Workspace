@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MAX_MONEY } from "@/lib/money";
+
 export const createItinerarySchema = z.object({
   tripId: z.string().uuid("Invalid trip ID"),
   dayNumber: z.number().int().min(1).optional().nullable(),
@@ -9,7 +11,7 @@ export const createItinerarySchema = z.object({
   description: z.string().trim().max(1000).optional().nullable(),
   location: z.string().trim().max(150).optional().nullable(),
   category: z.string().trim().max(50).default("Activity"),
-  cost: z.number().nonnegative().optional().nullable(),
+  cost: z.number().nonnegative().max(MAX_MONEY).optional().nullable(),
   order: z.number().int().default(0),
 });
 
@@ -23,7 +25,7 @@ export const updateItinerarySchema = z.object({
   description: z.string().trim().max(1000).optional().nullable(),
   location: z.string().trim().max(150).optional().nullable(),
   category: z.string().trim().max(50).default("Activity"),
-  cost: z.number().nonnegative().optional().nullable(),
+  cost: z.number().nonnegative().max(MAX_MONEY).optional().nullable(),
   order: z.number().int().default(0),
 });
 

@@ -5,6 +5,7 @@ import { ExpenseTracker } from "@/features/trip-workspace";
 import { fetchFxRates } from "@/features/travel-essentials";
 import { verifyTripOwnership } from "@/features/trip-workspace/common/auth-check";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 
 interface ExpensesPageProps {
   params: Promise<{
@@ -41,6 +42,11 @@ export default async function ExpensesPage({ params }: ExpensesPageProps) {
 
   const userCurrency = profileRes?.defaultCurrency || "INR";
 
+  const itemsWithMajorAmounts = items.map((item) => ({
+    ...item,
+    amount: fromMinorUnits(item.amount),
+  }));
+
   // FX rates need the currency known first, so one more network call
   const fxRatesData = await fetchFxRates(userCurrency);
 
@@ -48,7 +54,7 @@ export default async function ExpensesPage({ params }: ExpensesPageProps) {
     <div className="space-y-4">
       <ExpenseTracker
         tripId={trip.id}
-        items={items}
+        items={itemsWithMajorAmounts}
         userCurrency={userCurrency}
         fxRates={fxRatesData?.rates || {}}
         tripTitle={trip.title}

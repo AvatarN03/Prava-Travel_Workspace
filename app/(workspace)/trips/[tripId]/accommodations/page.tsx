@@ -4,6 +4,7 @@ import { AccommodationList } from "@/features/trip-workspace";
 
 import { verifyTripOwnership } from "@/features/trip-workspace/common/auth-check";
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 
 interface AccommodationsPageProps {
   params: Promise<{
@@ -50,11 +51,16 @@ export default async function AccommodationsPage({ params }: AccommodationsPageP
     orderBy: [{ checkIn: "asc" }, { createdAt: "asc" }],
   });
 
+  const itemsWithMajorCosts = items.map((item) => ({
+    ...item,
+    cost: fromMinorUnits(item.cost),
+  }));
+
   return (
     <div className="space-y-4">
       <AccommodationList
         tripId={trip.id}
-        items={items}
+        items={itemsWithMajorCosts}
         destination={trip.destination}
         tripTitle={trip.title}
       />

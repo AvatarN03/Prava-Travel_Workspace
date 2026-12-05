@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { fromMinorUnits } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
 export interface OfflineItineraryItem {
@@ -163,7 +164,7 @@ export async function fetchTripsForOfflineSync(): Promise<{
         description: item.description,
         location: item.location,
         category: item.category,
-        cost: item.cost,
+        cost: fromMinorUnits(item.cost),
         order: item.order,
       })),
       accommodations: t.accommodations.map((acc) => ({
@@ -175,7 +176,7 @@ export async function fetchTripsForOfflineSync(): Promise<{
         checkOut: acc.checkOut ? acc.checkOut.toISOString() : null,
         confirmationCode: acc.confirmationCode,
         contactPhone: acc.contactPhone,
-        cost: acc.cost,
+        cost: fromMinorUnits(acc.cost),
         currency: acc.currency,
         notes: acc.notes,
       })),
@@ -199,7 +200,7 @@ export async function fetchTripsForOfflineSync(): Promise<{
       expenses: t.expenses.map((exp) => ({
         id: exp.id,
         title: exp.title,
-        amount: exp.amount,
+        amount: fromMinorUnits(exp.amount),
         currency: exp.currency,
         category: exp.category,
         date: exp.date.toISOString(),
