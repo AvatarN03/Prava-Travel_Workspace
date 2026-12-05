@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 
 import {
@@ -68,63 +68,48 @@ function getTopBarWeatherIcon(code?: number, iconCode?: string) {
   return { Icon: CloudSun, color: "text-amber-500", bg: "bg-amber-500/10" };
 }
 
+const subscribeMounted = () => () => {};
+
 export function TopBarWeather() {
   // Browser storage is unavailable during SSR. Reading it lazily here caused the
   // server to render the fallback icon while the client rendered cached weather.
-  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [updatedWeather, setWeather] = useState<WeatherData | null>(null);
+  const isMounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
+  const cachedWeather = useMemo(() => isMounted ? getCachedWeather() : null, [isMounted]);
+  const weather = updatedWeather ?? cachedWeather;
   const [isDetecting, startDetecting] = useTransition();
   const [open, setOpen] = useState(false);
 
-  // Initial silent location & weather detection (zero permissions required via IP)
+  // Listen for weather updates without requesting the user's location.
   useEffect(() => {
     // Listen for real-time weather updates broadcast from anywhere in the app
     const unsubscribe = listenWeatherUpdate((updatedData) => {
       setWeather(updatedData);
     });
 
-    const cachedWeather = getCachedWeather();
-
-    if (cachedWeather) {
-      setWeather(cachedWeather);
-    } else {
-      // If no fresh weather data is cached, silently resolve city via IP and fetch weather.
-      startDetecting(async () => {
-        try {
-          const loc = await detectLocationViaIP();
-          const data = loc.lat && loc.lon
-            ? await getWeatherByCoordsAction(loc.lat, loc.lon, loc.city)
-            : await getWeatherAction(loc.city || "Mumbai");
-
-          if (data) {
-            setWeather(data);
-            broadcastWeatherUpdate(data);
-          }
-        } catch (err) {
-          console.error("Silent topbar weather detection error:", err);
-        }
-      });
-    }
-
     return () => {
       unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Explicit GPS / Pinpoint Locate Me action
+  // Explicit GPS / Pinpoint Locate Me action with IP lookup fallback
   const handleLocateMe = () => {
     startDetecting(async () => {
       toast.info("Requesting device location...");
       const coords = await detectLocationViaGPS();
 
       if (!coords) {
-        toast.error("Location permission denied or unavailable. Using network IP.");
+        toast.info("Device location unavailable. Detecting via network IP...");
         const ipLoc = await detectLocationViaIP();
-        const data = await getWeatherAction(ipLoc.city || "Mumbai");
+        const data = ipLoc.lat && ipLoc.lon
+          ? await getWeatherByCoordsAction(ipLoc.lat, ipLoc.lon, ipLoc.city)
+          : await getWeatherAction(ipLoc.city || "Mumbai");
         if (data) {
           setWeather(data);
           broadcastWeatherUpdate(data);
           toast.success(`Weather updated for ${data.city}`);
+        } else {
+          toast.error("Could not fetch weather for your network location.");
         }
         return;
       }
@@ -274,9 +259,29 @@ export function TopBarWeather() {
             </div>
           </div>
         ) : (
-          <div className="py-4 text-center space-y-2">
-            <Loader2 className="w-5 h-5 animate-spin text-primary mx-auto" />
-            <p className="text-xs text-muted-foreground">Detecting local weather...</p>
+          <div className="py-4 text-center space-y-2.5">
+            <p className="text-xs text-muted-foreground">
+              Detect your local weather or choose a city in Travel Essentials.
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLocateMe}
+                disabled={isDetecting}
+                className="h-8 text-[11px] font-medium gap-1.5 cursor-pointer"
+              >
+                {isDetecting ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-primary" />
+                ) : (
+                  <Crosshair className="w-3 h-3 text-primary" />
+                )}
+                <span>Locate Me</span>
+              </Button>
+              <Button asChild variant="secondary" size="sm" onClick={() => setOpen(false)} className="h-8 text-[11px] font-medium">
+                <Link href="/travel-essentials?tab=weather">Open weather</Link>
+              </Button>
+            </div>
           </div>
         )}
       </PopoverContent>

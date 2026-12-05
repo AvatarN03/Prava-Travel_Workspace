@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import {
   Calendar,
@@ -129,6 +129,8 @@ function getTravelPackingInsight(day: DailyForecastItem) {
   };
 }
 
+const subscribeMounted = () => () => {};
+
 export function WeatherView({ initialData, onSearch, onCitySuggestions }: WeatherViewProps) {
   const [data, setData] = useState<WeatherData | null>(() => initialData || getCachedWeather());
   const [searchQuery, setSearchQuery] = useState("");
@@ -136,11 +138,10 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
   const [error, setError] = useState<string | null>(null);
   const [unit, setUnit] = useState<"C" | "F">("C");
   const [selectedDateIndex, setSelectedDateIndex] = useState<number>(0);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
+  // Explicit consent for network/IP-based location lookup (never auto-detect).
+  const [ipLocationConsentGranted, setIpLocationConsentGranted] = useState(false);
+  const [ipLocationConsentDismissed, setIpLocationConsentDismissed] = useState(false);
 
   // Suggestions state & selection flag
   const [suggestions, setSuggestions] = useState<CitySuggestion[]>([]);
@@ -149,19 +150,20 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
   const isSelectingRef = useRef(false);
 
   // Format updatedAt according to user's system clock/timezone (avoids Vercel UTC mismatch)
+  const updatedAt = data?.updatedAt;
   const formattedUpdatedAt = useMemo(() => {
-    if (!data?.updatedAt) return "";
+    if (!updatedAt) return "";
     if (!isMounted) return "";
     try {
-      const d = new Date(data.updatedAt);
+      const d = new Date(updatedAt);
       if (!isNaN(d.getTime())) {
         return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       }
-      return data.updatedAt;
+      return updatedAt;
     } catch {
-      return data.updatedAt;
+      return updatedAt;
     }
-  }, [data?.updatedAt, isMounted]);
+  }, [updatedAt, isMounted]);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // Debounced fetch for suggestions (aborted when a suggestion is selected)
@@ -172,11 +174,7 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
     }
 
     const trimmed = searchQuery.trim();
-    if (trimmed.length < 3 || !onCitySuggestions) {
-      setSuggestions([]);
-      setShowDropdown(false);
-      return;
-    }
+    if (trimmed.length < 3 || !onCitySuggestions) return;
 
     const timer = setTimeout(async () => {
       setIsSuggesting(true);
@@ -210,19 +208,14 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Listen for real-time app-wide updates & auto-detect location on initial load
+  // Listen for real-time app-wide updates; never auto-detect location without explicit consent.
   useEffect(() => {
     const unsubscribe = listenWeatherUpdate((updated) => {
       setData(updated);
       setSelectedDateIndex(0);
     });
 
-    if (!data) {
-      detectLocationViaIP().then((loc) => {
-        const query = loc.lat && loc.lon ? `${loc.lat},${loc.lon}` : (loc.city || "Mumbai");
-        handleSearchCity(query);
-      });
-    } else {
+    if (data) {
       broadcastWeatherUpdate(data);
     }
 
@@ -252,22 +245,43 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
     });
   };
 
-  // On-demand device GPS detection
+  // Resolve weather from network/IP lookup (shared by Locate Me fallback and consent banner).
+  const loadWeatherFromIpLocation = () => {
+    setIpLocationConsentGranted(true);
+    setIpLocationConsentDismissed(false);
+    startSearch(async () => {
+      const ipLoc = await detectLocationViaIP();
+      if (ipLoc && (ipLoc.source === "ip" || ipLoc.source === "default")) {
+        handleSearchCity(
+          ipLoc.lat && ipLoc.lon ? `${ipLoc.lat},${ipLoc.lon}` : (ipLoc.city || "Mumbai")
+        );
+      } else {
+        setError("Could not determine your network location. Please search for a city.");
+      }
+    });
+  };
+
+  // On-demand device GPS detection (user-initiated via Locate Me),
+  // falling back to network/IP lookup when permission is denied or unavailable.
   const handleLocateMe = () => {
     startSearch(async () => {
       toast.info("Requesting device location...");
       const coords = await detectLocationViaGPS();
 
       if (!coords) {
-        toast.error("Location permission denied. Detecting via network IP.");
-        const ipLoc = await detectLocationViaIP();
-        handleSearchCity(ipLoc.city || "Mumbai");
+        toast.info("Device location unavailable. Detecting via network IP...");
+        loadWeatherFromIpLocation();
         return;
       }
 
       handleSearchCity(`${coords.lat},${coords.lon}`);
       toast.success("Loaded weather for your current location");
     });
+  };
+
+  // Network/IP location lookup requires explicit, informed consent before any automatic request.
+  const handleConsentToIpLocation = () => {
+    loadWeatherFromIpLocation();
   };
 
   const handleSelectSuggestion = (item: CitySuggestion) => {
@@ -456,6 +470,9 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
                     setSearchQuery(e.target.value);
                     if (e.target.value.trim().length >= 3) {
                       setShowDropdown(true);
+                    } else {
+                      setSuggestions([]);
+                      setShowDropdown(false);
                     }
                   }}
                   onFocus={() => {
@@ -574,6 +591,39 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
           <Button variant="ghost" size="sm" onClick={() => setError(null)} className="h-6 text-xs px-2 cursor-pointer">
             Dismiss
           </Button>
+        </div>
+      )}
+
+      {!ipLocationConsentGranted && !ipLocationConsentDismissed && (
+        <div className="rounded-lg border border-border bg-card p-3.5 text-xs text-muted-foreground flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <MapPin className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+            <span className="leading-relaxed">
+              Weather can use your network location to automatically show forecasts for where you are. This sends your approximate IP-based location to a third-party service. Allow this?
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIpLocationConsentGranted(false);
+                setIpLocationConsentDismissed(true);
+              }}
+              className="h-7 px-2.5 text-xs cursor-pointer"
+            >
+              Not now
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleConsentToIpLocation}
+              className="h-7 px-2.5 text-xs cursor-pointer"
+            >
+              Allow network location
+            </Button>
+          </div>
         </div>
       )}
 
