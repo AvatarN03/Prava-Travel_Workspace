@@ -9,7 +9,9 @@
     "build": "prisma generate && next build",
     "postinstall": "prisma generate",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-test-isolation=none"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",
