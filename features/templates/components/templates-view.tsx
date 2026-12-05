@@ -32,6 +32,7 @@ import type {
   DurationFilter,
   InclusionFilter,
   SortOption,
+  TemplatePageResult,
   TemplateTripItem,
 } from "../types";
 
@@ -56,15 +57,23 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 ];
 
 interface TemplatesViewProps {
-  initialTrips: TemplateTripItem[];
+  initialPage: TemplatePageResult;
 }
 
-export function TemplatesView({ initialTrips }: TemplatesViewProps) {
+export function TemplatesView({ initialPage }: TemplatesViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [durationFilter, setDurationFilter] = useState<DurationFilter>("ALL");
   const [inclusionFilter, setInclusionFilter] = useState<InclusionFilter>("ALL");
   const [sortBy, setSortBy] = useState<SortOption>("NEWEST");
-  const [trips, setTrips] = useState(initialTrips);
+  const [trips, setTrips] = useState(
+    initialPage.success ? initialPage.items : []
+  );
+  const [nextCursor, setNextCursor] = useState(
+    initialPage.success ? initialPage.nextCursor : null
+  );
+  const [loadError, setLoadError] = useState(
+    initialPage.success ? null : initialPage.error
+  );
   const [previewTrip, setPreviewTrip] = useState<TemplateTripItem | null>(null);
   const [clonedIds, setClonedIds] = useState<Set<string>>(new Set());
   const [isFetching, startFetching] = useTransition();
@@ -92,9 +101,10 @@ export function TemplatesView({ initialTrips }: TemplatesViewProps) {
 
   const requestTemplates = useCallback(() => {
     const requestId = ++latestRequestId.current;
+    setLoadError(null);
 
     startFetching(async () => {
-      const nextTrips = await getPublicTripTemplates({
+      const result = await getPublicTripTemplates({
         searchQuery,
         durationFilter,
         inclusionFilter,
@@ -102,11 +112,49 @@ export function TemplatesView({ initialTrips }: TemplatesViewProps) {
       });
 
       if (requestId === latestRequestId.current) {
-        setTrips(nextTrips);
+        if (result.success) {
+          setTrips(result.items);
+          setNextCursor(result.nextCursor);
+        } else {
+          setTrips([]);
+          setNextCursor(null);
+          setLoadError(result.error);
+        }
         setIsSearchPending(false);
       }
     });
   }, [durationFilter, inclusionFilter, searchQuery, sortBy]);
+
+  const handleLoadMore = useCallback(() => {
+    if (!nextCursor || isSearchPending) return;
+
+    const requestId = ++latestRequestId.current;
+    setLoadError(null);
+    startFetching(async () => {
+      const result = await getPublicTripTemplates({
+        searchQuery,
+        durationFilter,
+        inclusionFilter,
+        sortBy,
+        cursor: nextCursor,
+      });
+
+      if (requestId !== latestRequestId.current) return;
+      if (result.success) {
+        setTrips((currentTrips) => [...currentTrips, ...result.items]);
+        setNextCursor(result.nextCursor);
+      } else {
+        setLoadError(result.error);
+      }
+    });
+  }, [
+    durationFilter,
+    inclusionFilter,
+    isSearchPending,
+    nextCursor,
+    searchQuery,
+    sortBy,
+  ]);
 
   useEffect(() => {
     if (isInitialFetch.current) {
@@ -149,6 +197,7 @@ export function TemplatesView({ initialTrips }: TemplatesViewProps) {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search destination, keyword, creator..."
+            maxLength={120}
             className="pl-8.5 h-9 text-xs bg-card border-border text-foreground rounded-sm"
             value={searchQuery}
             onChange={(e) => {
@@ -268,7 +317,23 @@ export function TemplatesView({ initialTrips }: TemplatesViewProps) {
       </div>
 
       {/* Grid of Templates */}
-      {filteredTrips.length === 0 ? (
+      {loadError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-sm border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+        >
+          <span>{loadError}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={requestTemplates}
+            className="h-7 shrink-0 cursor-pointer px-2 text-xs text-destructive"
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+      {filteredTrips.length === 0 && !loadError ? (
         <div className="rounded-md border border-dashed border-border bg-card/40 p-12 text-center space-y-4">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
             <Compass className="h-7 w-7 text-primary" />
@@ -306,7 +371,7 @@ export function TemplatesView({ initialTrips }: TemplatesViewProps) {
             )}
           </div>
         </div>
-      ) : (
+      ) : filteredTrips.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTrips.map((trip) => (
             <TemplateCard
@@ -316,6 +381,21 @@ export function TemplatesView({ initialTrips }: TemplatesViewProps) {
               onCloned={handleCloned}
             />
           ))}
+        </div>
+      ) : null}
+
+      {nextCursor && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleLoadMore}
+            disabled={isFetching || isSearchPending}
+            className="min-w-40 cursor-pointer gap-2"
+          >
+            {isFetching ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
+            {isFetching ? "Loading templates..." : "Load more templates"}
+          </Button>
         </div>
       )}
 

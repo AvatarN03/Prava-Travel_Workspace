@@ -11,8 +11,8 @@ export const metadata = {
 };
 
 export default async function TemplatesPage() {
-  const trips = await getPublicTripTemplates();
+  const initialPage = await getPublicTripTemplates();
 
-  return <TemplatesView initialTrips={trips} />;
+  return <TemplatesView initialPage={initialPage} />;
 }
 

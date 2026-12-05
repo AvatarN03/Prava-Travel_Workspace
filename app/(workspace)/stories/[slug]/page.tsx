@@ -17,7 +17,6 @@ import { StoryTagList } from "@/features/blog/components/story-tag-list";
 import { CloneTripButton } from "@/features/templates";
 
 import { getPublishedStory } from "@/features/blog";
-import { createClient } from "@/lib/supabase/server";
 import { getSafeMarkdownUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -50,21 +49,14 @@ export async function generateMetadata({ params }: StoryPageProps): Promise<Meta
 
 export default async function StoryDetailPage({ params }: StoryPageProps) {
   const { slug } = await params;
-  const [res, supabase] = await Promise.all([
-    getPublishedStory(slug),
-    createClient(),
-  ]);
+  const res = await getPublishedStory(slug);
 
   if (!res.success || !res.story) {
     notFound();
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const story = res.story;
-  const isAuthor = Boolean(user && story.profileId === user.id);
+  const isAuthor = story.isAuthor;
   const authorName = story.profile?.fullName || story.profile?.username || "Prava Traveler";
   const authorUsername = story.profile?.username;
   const authorInitials = authorName

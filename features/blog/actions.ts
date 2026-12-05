@@ -340,6 +340,10 @@ export async function getPublishedStory(slugOrId: string) {
       return { success: false, error: "Story not found" };
     }
 
+    const { profileId, profile, ...storyData } = post;
+    const isAuthor = Boolean(user && profileId === user.id);
+    const canRevealAuthorIdentity = profile.isPublic || isAuthor;
+
     let hasLiked = false;
     if (user) {
       const like = await db.blogPostLike.findUnique({
@@ -356,7 +360,15 @@ export async function getPublishedStory(slugOrId: string) {
     return {
       success: true,
       story: {
-        ...post,
+        ...storyData,
+        profile: {
+          fullName: canRevealAuthorIdentity ? profile.fullName : null,
+          username: canRevealAuthorIdentity ? profile.username : null,
+          avatarUrl: canRevealAuthorIdentity ? profile.avatarUrl : null,
+          bio: canRevealAuthorIdentity ? profile.bio : null,
+          isPublic: profile.isPublic,
+        },
+        isAuthor,
         linkedTrip: post.linkedTrip && (post.linkedTrip.isPublic || post.linkedTrip.profileId === user?.id)
           ? { id: post.linkedTrip.id, title: post.linkedTrip.title, destination: post.linkedTrip.destination, coverImageUrl: post.linkedTrip.coverImageUrl, isPublic: post.linkedTrip.isPublic }
           : null,
@@ -415,11 +427,11 @@ export async function getAllPublishedStories() {
         updatedAt: post.updatedAt,
         profile: post.profile
           ? {
-              fullName: post.profile.fullName,
-              username: post.profile.username,
-              avatarUrl: post.profile.avatarUrl,
+              fullName: post.profile.isPublic ? post.profile.fullName : null,
+              username: post.profile.isPublic ? post.profile.username : null,
+              avatarUrl: post.profile.isPublic ? post.profile.avatarUrl : null,
               isPublic: post.profile.isPublic,
-              bio: post.profile.bio,
+              bio: post.profile.isPublic ? post.profile.bio : null,
             }
           : null,
         linkedTrip: post.linkedTrip?.isPublic

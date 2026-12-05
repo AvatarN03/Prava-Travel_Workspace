@@ -323,11 +323,7 @@ export async function getPublicCreatorProfile(username: string) {
     const profile = await db.profile.findFirst({
       where: {
         username: cleanUsername,
-        OR: [
-          { isPublic: true },
-          { blogPosts: { some: { status: "PUBLISHED" } } },
-          { trips: { some: { isPublic: true } } },
-        ],
+        isPublic: true,
       },
       select: {
         id: true,
@@ -541,7 +537,6 @@ export async function getPublicCreatorProfile(username: string) {
             createdAt: t.createdAt,
             updatedAt: t.updatedAt,
             author: {
-              id: profile.id,
               fullName: profile.fullName,
               username: profile.username,
               avatarUrl: profile.avatarUrl,

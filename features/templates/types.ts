@@ -16,11 +16,9 @@ export interface TemplateAccommodationItem {
 }
 
 export interface TemplateAuthor {
-  id: string;
   fullName: string | null;
   username: string | null;
   avatarUrl: string | null;
-  bio: string | null;
   isPublic: boolean;
 }
 
@@ -66,6 +64,19 @@ export interface TemplateTripItem {
     title: string;
   } | null;
 }
+
+export type TemplatePageResult =
+  | {
+      success: true;
+      items: TemplateTripItem[];
+      nextCursor: string | null;
+    }
+  | {
+      success: false;
+      items: [];
+      nextCursor: null;
+      error: string;
+    };
 
 export type DurationFilter =
   | "ALL"

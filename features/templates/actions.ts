@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
 
 import { callOpenRouterFree, hasOpenRouterKey } from "@/lib/ai";
 import { syncUserProfile } from "@/lib/auth";
@@ -18,76 +19,239 @@ import type {
   DurationFilter,
   InclusionFilter,
   SortOption,
+  TemplatePageResult,
   TemplateTripItem,
 } from "./types";
-
-async function getPublicTemplateRecords(searchQuery?: string, inclusionFilter?: InclusionFilter) {
-    const filters: Prisma.TripWhereInput[] = [
-      { isPublic: true },
-    ];
-
-    if (searchQuery) {
-      filters.push({
-        OR: [
-          { title: { contains: searchQuery, mode: "insensitive" } },
-          { destination: { contains: searchQuery, mode: "insensitive" } },
-          { description: { contains: searchQuery, mode: "insensitive" } },
-          {
-            profile: {
-              is: {
-                OR: [
-                  { fullName: { contains: searchQuery, mode: "insensitive" } },
-                  { username: { contains: searchQuery, mode: "insensitive" } },
-                ],
-              },
-            },
-          },
-          { itinerary: { some: { title: { contains: searchQuery, mode: "insensitive" } } } },
-        ],
-      });
-    }
-
-    if (inclusionFilter === "HAS_STAYS") filters.push({ accommodations: { some: {} } });
-    if (inclusionFilter === "HAS_STORY") {
-      filters.push({ linkedBlogPosts: { some: { status: "PUBLISHED" } } });
-    }
-
-    return db.trip.findMany({
-      where: { AND: filters },
-      include: {
-        profile: {
-          select: {
-            id: true,
-            fullName: true,
-            username: true,
-            avatarUrl: true,
-            bio: true,
-            isPublic: true,
-            defaultCurrency: true,
-          },
-        },
-        itinerary: { orderBy: [{ dayNumber: "asc" }, { order: "asc" }] },
-        accommodations: { select: { name: true, type: true, address: true } },
-        linkedBlogPosts: {
-          where: { status: "PUBLISHED" },
-          select: { slug: true, title: true },
-          take: 1,
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-}
 
 export interface TemplateDiscoveryFilters {
   searchQuery?: string;
   durationFilter?: DurationFilter;
   inclusionFilter?: InclusionFilter;
   sortBy?: SortOption;
+  cursor?: string;
 }
 
-const durationFilters: DurationFilter[] = ["ALL", "WEEKEND", "SHORT", "EXTENDED", "LONG"];
-const inclusionFilters: InclusionFilter[] = ["ALL", "HAS_STAYS", "HAS_STORY"];
-const sortOptions: SortOption[] = ["NEWEST", "MOST_ACTIONABLE", "DURATION"];
+const durationFilters = ["ALL", "WEEKEND", "SHORT", "EXTENDED", "LONG"] as const;
+const inclusionFilters = ["ALL", "HAS_STAYS", "HAS_STORY"] as const;
+const sortOptions = ["NEWEST", "MOST_ACTIONABLE", "DURATION"] as const;
+const TEMPLATE_PAGE_SIZE = 12;
+const MAX_ITINERARY_PREVIEW_ITEMS = 30;
+const MAX_ACCOMMODATION_PREVIEW_ITEMS = 12;
+const MAX_SEARCH_QUERY_LENGTH = 120;
+const MAX_CURSOR_LENGTH = 512;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const templateDiscoveryInputSchema = z.object({
+  searchQuery: z.string().max(MAX_SEARCH_QUERY_LENGTH).optional(),
+  durationFilter: z.enum(durationFilters).optional(),
+  inclusionFilter: z.enum(inclusionFilters).optional(),
+  sortBy: z.enum(sortOptions).optional(),
+  cursor: z.string().max(MAX_CURSOR_LENGTH).optional(),
+});
+
+const templateCursorPayloadSchema = z.object({
+  version: z.literal(1),
+  sortBy: z.enum(sortOptions),
+  scope: z.string().max(256),
+  id: z.string().regex(UUID_PATTERN),
+  createdAt: z.string().datetime(),
+  sortValue: z.number().int().nonnegative().optional(),
+});
+
+type TemplateCursorPayload = z.infer<typeof templateCursorPayloadSchema>;
+
+interface TemplateCursorRow {
+  id: string;
+  createdAt: Date;
+  durationDays: number;
+  activityCount: number;
+}
+
+function decodeTemplateCursor(
+  cursor: string,
+  sortBy: SortOption,
+  scope: string
+): TemplateCursorPayload | null {
+  try {
+    const parsed = templateCursorPayloadSchema.safeParse(
+      JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"))
+    );
+    if (!parsed.success) return null;
+
+    const payload = parsed.data;
+    if (
+      payload.sortBy !== sortBy ||
+      payload.scope !== scope ||
+      (sortBy !== "NEWEST" && payload.sortValue === undefined)
+    ) {
+      return null;
+    }
+
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function encodeTemplateCursor(
+  row: TemplateCursorRow,
+  sortBy: SortOption,
+  scope: string
+): string {
+  const payload: TemplateCursorPayload = {
+    version: 1,
+    sortBy,
+    scope,
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    ...(sortBy === "MOST_ACTIONABLE" ? { sortValue: row.activityCount } : {}),
+    ...(sortBy === "DURATION" ? { sortValue: row.durationDays } : {}),
+  };
+  return Buffer.from(JSON.stringify(payload)).toString("base64url");
+}
+
+function limitPublicText(value: string | null, maxLength: number): string | null {
+  if (!value || value.length <= maxLength) return value;
+  return `${value.slice(0, maxLength - 1)}…`;
+}
+
+function getPublicDurationExpression(): Prisma.Sql {
+  return Prisma.sql`CASE
+    WHEN t."start_date" IS NOT NULL AND t."end_date" IS NOT NULL THEN
+      GREATEST(1, CEIL(EXTRACT(EPOCH FROM (t."end_date" - t."start_date")) / 86400.0)::int + 1)
+    ELSE GREATEST(
+      1,
+      COALESCE(
+        (SELECT MAX(COALESCE(i."day_number", 1))
+         FROM "itinerary_items" AS i
+         WHERE i."trip_id" = t."id"),
+        3
+      )
+    )
+  END`;
+}
+
+function getPublicActivityCountExpression(): Prisma.Sql {
+  return Prisma.sql`(SELECT COUNT(*)::int
+    FROM "itinerary_items" AS i
+    WHERE i."trip_id" = t."id")`;
+}
+
+async function getPublicTemplateCursorRows({
+  searchQuery,
+  durationFilter,
+  inclusionFilter,
+  sortBy,
+  cursor,
+}: {
+  searchQuery?: string;
+  durationFilter: DurationFilter;
+  inclusionFilter: InclusionFilter;
+  sortBy: SortOption;
+  cursor?: TemplateCursorPayload;
+}): Promise<TemplateCursorRow[]> {
+  const conditions: Prisma.Sql[] = [Prisma.sql`t."is_public" = true`];
+  const durationExpression = getPublicDurationExpression();
+  const activityCountExpression = getPublicActivityCountExpression();
+
+  if (searchQuery) {
+    const escapedSearchQuery = searchQuery.replace(/[\\%_]/g, "\\$&");
+    const searchPattern = `%${escapedSearchQuery}%`;
+    conditions.push(Prisma.sql`(
+      t."title" ILIKE ${searchPattern} ESCAPE chr(92)
+      OR t."destination" ILIKE ${searchPattern} ESCAPE chr(92)
+      OR t."description" ILIKE ${searchPattern} ESCAPE chr(92)
+      OR EXISTS (
+        SELECT 1
+        FROM "profiles" AS p
+        WHERE p."id" = t."profile_id"
+          AND p."is_public" = true
+          AND (
+            p."full_name" ILIKE ${searchPattern} ESCAPE chr(92)
+            OR p."username" ILIKE ${searchPattern} ESCAPE chr(92)
+          )
+      )
+      OR EXISTS (
+        SELECT 1
+        FROM "itinerary_items" AS i
+        WHERE i."trip_id" = t."id"
+          AND i."title" ILIKE ${searchPattern} ESCAPE chr(92)
+      )
+    )`);
+  }
+
+  if (inclusionFilter === "HAS_STAYS") {
+    conditions.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "accommodations" AS a WHERE a."trip_id" = t."id"
+    )`);
+  } else if (inclusionFilter === "HAS_STORY") {
+    conditions.push(Prisma.sql`EXISTS (
+      SELECT 1
+      FROM "blog_posts" AS bp
+      WHERE bp."linked_trip_id" = t."id" AND bp."status" = 'PUBLISHED'
+    )`);
+  }
+
+  if (durationFilter === "WEEKEND") {
+    conditions.push(Prisma.sql`${durationExpression} <= 3`);
+  } else if (durationFilter === "SHORT") {
+    conditions.push(Prisma.sql`${durationExpression} BETWEEN 4 AND 7`);
+  } else if (durationFilter === "EXTENDED") {
+    conditions.push(Prisma.sql`${durationExpression} BETWEEN 8 AND 14`);
+  } else if (durationFilter === "LONG") {
+    conditions.push(Prisma.sql`${durationExpression} >= 15`);
+  }
+
+  if (cursor) {
+    const dateAndIdTieBreak = Prisma.sql`(
+      t."created_at" < ${new Date(cursor.createdAt)}
+      OR (
+        t."created_at" = ${new Date(cursor.createdAt)}
+        AND t."id" < ${cursor.id}::uuid
+      )
+    )`;
+
+    if (sortBy === "MOST_ACTIONABLE") {
+      conditions.push(Prisma.sql`(
+        ${activityCountExpression} < ${cursor.sortValue}
+        OR (
+          ${activityCountExpression} = ${cursor.sortValue}
+          AND ${dateAndIdTieBreak}
+        )
+      )`);
+    } else if (sortBy === "DURATION") {
+      conditions.push(Prisma.sql`(
+        ${durationExpression} > ${cursor.sortValue}
+        OR (
+          ${durationExpression} = ${cursor.sortValue}
+          AND ${dateAndIdTieBreak}
+        )
+      )`);
+    } else {
+      conditions.push(dateAndIdTieBreak);
+    }
+  }
+
+  const orderBy =
+    sortBy === "MOST_ACTIONABLE"
+      ? Prisma.sql`ORDER BY "activityCount" DESC, t."created_at" DESC, t."id" DESC`
+      : sortBy === "DURATION"
+        ? Prisma.sql`ORDER BY "durationDays" ASC, t."created_at" DESC, t."id" DESC`
+        : Prisma.sql`ORDER BY t."created_at" DESC, t."id" DESC`;
+
+  return db.$queryRaw<TemplateCursorRow[]>(Prisma.sql`
+    SELECT
+      t."id"::text AS "id",
+      t."created_at" AS "createdAt",
+      ${durationExpression} AS "durationDays",
+      ${activityCountExpression} AS "activityCount"
+    FROM "trips" AS t
+    WHERE ${Prisma.join(conditions, " AND ")}
+    ${orderBy}
+    LIMIT ${TEMPLATE_PAGE_SIZE + 1}
+  `);
+}
+
 const TEMPLATE_CUSTOMIZATION_CREDIT_COST = 1;
 const MAX_TEMPLATE_CUSTOMIZATION_PROMPT_LENGTH = 1000;
 
@@ -116,36 +280,63 @@ type TemplateCloneResult =
     };
 
 /**
- * Fetch all authentic public trips and templates from PostgreSQL.
- * Computes live expense totals, durations, inclusions, and linked travel stories.
+ * Fetches one bounded page of public trip templates and preview data.
  */
 export async function getPublicTripTemplates(
   filters: TemplateDiscoveryFilters = {}
-): Promise<TemplateTripItem[]> {
+): Promise<TemplatePageResult> {
+  const parsedFilters = templateDiscoveryInputSchema.safeParse(filters);
+  if (!parsedFilters.success) {
+    return {
+      success: false,
+      items: [],
+      nextCursor: null,
+      error: "Invalid template filters.",
+    };
+  }
+
   try {
-    const searchQuery = filters.searchQuery?.trim() || undefined;
-    const durationFilter = durationFilters.includes(filters.durationFilter as DurationFilter)
-      ? filters.durationFilter!
-      : "ALL";
-    const inclusionFilter = inclusionFilters.includes(filters.inclusionFilter as InclusionFilter)
-      ? filters.inclusionFilter!
-      : "ALL";
-    const cachedInclusionFilter = inclusionFilter === "ALL" ? undefined : inclusionFilter;
-    const sortBy = sortOptions.includes(filters.sortBy as SortOption)
-      ? filters.sortBy!
-      : "NEWEST";
+    const searchQuery = parsedFilters.data.searchQuery?.trim() || undefined;
+    const durationFilter = parsedFilters.data.durationFilter || "ALL";
+    const inclusionFilter = parsedFilters.data.inclusionFilter || "ALL";
+    const sortBy = parsedFilters.data.sortBy || "NEWEST";
+    const cursorScope = JSON.stringify([
+      searchQuery || "",
+      durationFilter,
+      inclusionFilter,
+      sortBy,
+    ]);
+    const cursor =
+      parsedFilters.data.cursor === undefined
+        ? undefined
+        : decodeTemplateCursor(parsedFilters.data.cursor, sortBy, cursorScope);
+
+    if (parsedFilters.data.cursor !== undefined && !cursor) {
+      return {
+        success: false,
+        items: [],
+        nextCursor: null,
+        error: "Invalid or expired template page cursor.",
+      };
+    }
+
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const [publicDbTrips, userTrips] = await Promise.all([
-      getPublicTemplateRecords(searchQuery, cachedInclusionFilter),
+    const [cursorRows, userTrips] = await Promise.all([
+      getPublicTemplateCursorRows({
+        searchQuery,
+        durationFilter,
+        inclusionFilter,
+        sortBy,
+        cursor: cursor ?? undefined,
+      }),
       user
         ? db.trip.findMany({
             where: { profileId: user.id },
             select: {
-              id: true,
               title: true,
               destination: true,
               notes: {
@@ -157,9 +348,75 @@ export async function getPublicTripTemplates(
         : Promise.resolve([]),
     ]);
 
-    const mappedTemplates: TemplateTripItem[] = publicDbTrips.map((t) => {
-      // Check if current user owns this template (creator) or has cloned it
-      const isOwn = Boolean(user && t.profile.id === user.id);
+    const pageRows = cursorRows.slice(0, TEMPLATE_PAGE_SIZE);
+    if (pageRows.length === 0) {
+      return { success: true, items: [], nextCursor: null };
+    }
+
+    const projectedTrips = await db.trip.findMany({
+      where: {
+        id: { in: pageRows.map((row) => row.id) },
+        isPublic: true,
+      },
+      select: {
+        id: true,
+        profileId: true,
+        title: true,
+        description: true,
+        destination: true,
+        coverImageUrl: true,
+        isTemplate: true,
+        isPublic: true,
+        createdAt: true,
+        updatedAt: true,
+        profile: {
+          select: {
+            fullName: true,
+            username: true,
+            avatarUrl: true,
+            isPublic: true,
+            defaultCurrency: true,
+          },
+        },
+        itinerary: {
+          select: {
+            dayNumber: true,
+            title: true,
+            category: true,
+            description: true,
+            location: true,
+          },
+          orderBy: [{ dayNumber: "asc" }, { order: "asc" }, { id: "asc" }],
+          take: MAX_ITINERARY_PREVIEW_ITEMS,
+        },
+        accommodations: {
+          select: { name: true, type: true, address: true },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          take: MAX_ACCOMMODATION_PREVIEW_ITEMS,
+        },
+        linkedBlogPosts: {
+          where: { status: "PUBLISHED" },
+          select: { slug: true, title: true },
+          orderBy: { publishedAt: "desc" },
+          take: 1,
+        },
+        _count: {
+          select: {
+            itinerary: true,
+            accommodations: true,
+          },
+        },
+      },
+    });
+
+    const tripsById = new Map(projectedTrips.map((trip) => [trip.id, trip]));
+    const orderedTrips = pageRows.flatMap((row) => {
+      const trip = tripsById.get(row.id);
+      return trip ? [{ trip, cursorRow: row }] : [];
+    });
+
+    const mappedTemplates: TemplateTripItem[] = orderedTrips.map(({ trip: t, cursorRow }) => {
+      const isOwn = Boolean(user && t.profileId === user.id);
       const isCloned = user
         ? isOwn ||
           userTrips.some(
@@ -170,32 +427,17 @@ export async function getPublicTripTemplates(
                 (ut.destination || "").toLowerCase() === (t.destination || "").toLowerCase())
           )
         : false;
-      // Calculate authentic duration in days
-      const days =
-        t.startDate && t.endDate
-          ? Math.max(
-              1,
-              Math.ceil(
-                (new Date(t.endDate).getTime() - new Date(t.startDate).getTime()) /
-                  (1000 * 60 * 60 * 24)
-              ) + 1
-            )
-          : Math.max(
-              1,
-              t.itinerary.length > 0
-                ? Math.max(...t.itinerary.map((i) => i.dayNumber || 1))
-                : 3
-            );
-
-      const currency = t.profile?.defaultCurrency || "INR";
+      const currency = t.profile?.isPublic ? t.profile.defaultCurrency || "INR" : "INR";
+      const linkedStory = t.linkedBlogPosts[0];
 
       return {
         id: t.id,
-        title: t.title,
-        destination: t.destination,
-        description: t.description,
-        coverImageUrl: t.coverImageUrl,
-        durationDays: days,
+        title: limitPublicText(t.title, 160) || "",
+        destination: limitPublicText(t.destination, 160),
+        description: limitPublicText(t.description, 1200),
+        coverImageUrl:
+          t.coverImageUrl && t.coverImageUrl.length <= 2048 ? t.coverImageUrl : null,
+        durationDays: cursorRow.durationDays,
         isTemplate: t.isTemplate,
         isPublic: t.isPublic,
         isCloned,
@@ -203,73 +445,72 @@ export async function getPublicTripTemplates(
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
         author: {
-          id: t.profile.id,
-          fullName: t.profile.fullName,
-          username: t.profile.username,
-          avatarUrl: t.profile.avatarUrl,
-          bio: t.profile.bio,
+          fullName: t.profile.isPublic ? limitPublicText(t.profile.fullName, 120) : null,
+          username: t.profile.isPublic ? limitPublicText(t.profile.username, 40) : null,
+          avatarUrl:
+            t.profile.isPublic &&
+            t.profile.avatarUrl &&
+            t.profile.avatarUrl.length <= 2048
+              ? t.profile.avatarUrl
+              : null,
           isPublic: t.profile.isPublic,
         },
         metrics: {
-          activityCount: t.itinerary.length,
-          accommodationCount: t.accommodations.length,
+          activityCount: t._count.itinerary,
+          accommodationCount: t._count.accommodations,
           checklistCount: 0,
           notesCount: 0,
           expenseTotal: 0,
           currency,
         },
         inclusions: {
-          hasStays: t.accommodations.length > 0,
+          hasStays: t._count.accommodations > 0,
           hasExpenses: false,
           hasChecklist: false,
           hasNotes: false,
-          hasStory: t.linkedBlogPosts.length > 0,
+          hasStory: Boolean(linkedStory),
         },
         itinerary: t.itinerary.map((i) => ({
           day: i.dayNumber || 1,
-          title: i.title,
-          category: i.category || "Activity",
-          description: i.description || undefined,
-          location: i.location || undefined,
+          title: limitPublicText(i.title, 160) || "",
+          category: limitPublicText(i.category, 60) || "Activity",
+          description: limitPublicText(i.description, 400) || undefined,
+          location: limitPublicText(i.location, 160) || undefined,
         })),
         accommodations: t.accommodations.map((a) => ({
-          name: a.name,
-          type: a.type || "Hotel",
-          address: a.address || undefined,
+          name: limitPublicText(a.name, 160) || "",
+          type: limitPublicText(a.type, 60) || "Hotel",
+          address: limitPublicText(a.address, 240) || undefined,
           currency: "USD",
         })),
         checklistHighlights: [],
         tips: [],
-        linkedStory: t.linkedBlogPosts[0]
+        linkedStory: linkedStory && linkedStory.slug.length <= 240
           ? {
-              slug: t.linkedBlogPosts[0].slug,
-              title: t.linkedBlogPosts[0].title,
+              slug: linkedStory.slug,
+              title: limitPublicText(linkedStory.title, 160) || "",
             }
           : null,
       };
     });
 
-    const durationFilteredTemplates = mappedTemplates.filter((template) => {
-      if (durationFilter === "WEEKEND") return template.durationDays <= 3;
-      if (durationFilter === "SHORT") return template.durationDays >= 4 && template.durationDays <= 7;
-      if (durationFilter === "EXTENDED") return template.durationDays >= 8 && template.durationDays <= 14;
-      if (durationFilter === "LONG") return template.durationDays >= 15;
-      return true;
-    });
-
-    return durationFilteredTemplates.sort((a, b) => {
-      if (sortBy === "MOST_ACTIONABLE") {
-        return (
-          b.metrics.activityCount + b.metrics.checklistCount -
-          (a.metrics.activityCount + a.metrics.checklistCount)
-        );
-      }
-      if (sortBy === "DURATION") return a.durationDays - b.durationDays;
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
+    const lastRow = pageRows[pageRows.length - 1];
+    return {
+      success: true,
+      items: mappedTemplates,
+      nextCursor:
+        cursorRows.length > TEMPLATE_PAGE_SIZE
+          ? encodeTemplateCursor(lastRow, sortBy, cursorScope)
+          : null,
+    };
   } catch (error) {
     console.error("Error fetching public trip templates:", error);
-    return [];
+    return {
+      success: false,
+      items: [],
+      nextCursor: null,
+      error: "Failed to load public templates.",
+    };
   }
 }
 
