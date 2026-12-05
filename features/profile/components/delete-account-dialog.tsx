@@ -299,7 +299,7 @@ export function DeleteAccountDialog({
 
               <div className="flex items-center justify-between text-xs pt-1">
                 <span className="text-[11px] text-muted-foreground dark:text-zinc-400">
-                  Didn't receive the email code?
+                  Didn&apos;t receive the email code?
                 </span>
                 <button
                   type="button"

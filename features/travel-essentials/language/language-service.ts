@@ -4,10 +4,22 @@ import { callOpenRouterFree } from "@/lib/ai";
 
 import type { AiTranslatedPhrase, LanguagePhrase } from "../types";
 
+interface LanguageModelResponse {
+  translated?: string;
+  translatedText?: string;
+  direction?: string;
+  pronunciation?: string;
+  phoneticPronunciation?: string;
+  culturalNote?: string;
+  culturalContext?: string;
+  detectedLanguage?: string;
+  phrases?: Partial<LanguagePhrase>[];
+}
+
 /**
  * Safely parse JSON from LLM output (handles code fences and leading/trailing text)
  */
-function extractJsonFromLlm(raw: string): any {
+function extractJsonFromLlm(raw: string): LanguageModelResponse | null {
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -133,7 +145,7 @@ Output strictly valid JSON with no markdown wrapping or conversational commentar
           if (rawContent) {
             const parsed = extractJsonFromLlm(rawContent);
             if (parsed && (parsed.translated || parsed.translatedText)) {
-              const translated = parsed.translated || parsed.translatedText;
+              const translated = parsed.translated || parsed.translatedText || "";
               const isToEnglish = parsed.direction === "to-english" || mode === "to-english";
               const effectiveTarget = isToEnglish ? "English" : targetLanguage;
               const effectiveLocale = isToEnglish ? "en-US" : (fallbackLocale || LANGUAGE_LOCALE_MAP[targetLanguage] || "en-US");
@@ -172,7 +184,7 @@ Output strictly valid JSON with no markdown wrapping or conversational commentar
   if (openRouterRes?.success && openRouterRes.text) {
     const parsed = extractJsonFromLlm(openRouterRes.text);
     if (parsed && (parsed.translated || parsed.translatedText)) {
-      const translated = parsed.translated || parsed.translatedText;
+      const translated = parsed.translated || parsed.translatedText || "";
       const isToEnglish = parsed.direction === "to-english" || mode === "to-english";
       const effectiveTarget = isToEnglish ? "English" : targetLanguage;
       const effectiveLocale = isToEnglish ? "en-US" : (fallbackLocale || LANGUAGE_LOCALE_MAP[targetLanguage] || "en-US");
@@ -254,7 +266,7 @@ Only output valid JSON.`;
         if (rawContent) {
           const parsed = extractJsonFromLlm(rawContent);
           if (parsed && Array.isArray(parsed.phrases) && parsed.phrases.length > 0) {
-            return parsed.phrases.map((p: any) => ({
+            return parsed.phrases.map((p) => ({
               category: p.category || "Essentials",
               english: p.english || "",
               translated: p.translated || "",
@@ -379,12 +391,12 @@ export async function generateAiSpeechAction(
       audioDataUrl,
       voice,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err.name === "TimeoutError"
+      error: err instanceof Error && err.name === "TimeoutError"
         ? "OpenRouter audio generation timed out (9s)."
-        : `Network error: ${err.message || "Failed to generate speech"}`,
+        : `Network error: ${err instanceof Error ? err.message : "Failed to generate speech"}`,
     };
   }
 }

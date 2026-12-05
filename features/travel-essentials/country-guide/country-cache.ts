@@ -16,7 +16,7 @@ const NEWS_TTL_MS = 2 * 60 * 60 * 1000;         // 2 hours
 const COUNTRY_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // In-memory fallback if localStorage is unavailable (SSR, private browsing, quota limits)
-const memoryStore = new Map<string, { data: any; expiresAt: number }>();
+const memoryStore = new Map<string, { data: unknown; expiresAt: number }>();
 
 function isLocalStorageAvailable(): boolean {
   try {

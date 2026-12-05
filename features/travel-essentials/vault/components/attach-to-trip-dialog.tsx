@@ -47,12 +47,17 @@ export function AttachToTripDialog({
   const router = useRouter();
   const [trips, setTrips] = useState<TripOption[]>([]);
   const [selectedTripId, setSelectedTripId] = useState<string>("");
-  const [isLoadingTrips, setIsLoadingTrips] = useState(false);
+  const [isLoadingTrips, setIsLoadingTrips] = useState(open);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [previousOpen, setPreviousOpen] = useState(open);
+
+  if (previousOpen !== open) {
+    setPreviousOpen(open);
+    if (open) setIsLoadingTrips(true);
+  }
 
   useEffect(() => {
     if (open) {
-      setIsLoadingTrips(true);
       getUserTripOptions()
         .then((res) => {
           if (res.success && res.data) {

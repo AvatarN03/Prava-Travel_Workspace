@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
 
 import {
@@ -316,23 +316,6 @@ export function WorkspaceAiPanel({
   const isInitialLoadRef = useRef(true);
 
   useEffect(() => {
-    if (isOpen) {
-      setIsInitialized(false);
-      loadInitialConversation();
-      loadThreadsList();
-    }
-  }, [isOpen, tripId]);
-
-  useEffect(() => {
-    if (isOpen && isInitialized && pendingPrompt && !isLoading) {
-      const promptToDispatch = pendingPrompt;
-      clearPendingPrompt();
-      setActiveTab("chat");
-      handleSend(promptToDispatch);
-    }
-  }, [isOpen, isInitialized, pendingPrompt, isLoading]);
-
-  useEffect(() => {
     if (activeTab === "chat" && chatScrollContainerRef.current) {
       if (isInitialLoadRef.current) {
         chatScrollContainerRef.current.scrollTop = chatScrollContainerRef.current.scrollHeight;
@@ -533,6 +516,32 @@ export function WorkspaceAiPanel({
       }
     }
   };
+
+  const initializePanel = useEffectEvent(() => {
+    setIsInitialized(false);
+    void loadInitialConversation();
+    void loadThreadsList();
+  });
+
+  const dispatchPendingPrompt = useEffectEvent((prompt: string) => {
+    clearPendingPrompt();
+    setActiveTab("chat");
+    void handleSend(prompt);
+  });
+
+  useEffect(() => {
+    // Opening the panel resets its loading state before fetching the conversation.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isOpen) initializePanel();
+  }, [isOpen, tripId]);
+
+  useEffect(() => {
+    if (isOpen && isInitialized && pendingPrompt && !isLoading) {
+      // A queued prompt must be consumed when asynchronous initialization finishes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      dispatchPendingPrompt(pendingPrompt);
+    }
+  }, [isOpen, isInitialized, pendingPrompt, isLoading]);
 
   const toggleReasoning = (msgId: string) => {
     setReasoningExpanded((prev) => ({

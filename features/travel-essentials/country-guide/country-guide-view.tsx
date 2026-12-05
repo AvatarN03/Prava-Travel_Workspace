@@ -110,6 +110,18 @@ export function CountryGuideView() {
   // Interactive Tip Calculator state
   const [billAmount, setBillAmount] = useState<string>("50");
   const [tipPercent, setTipPercent] = useState<number>(10);
+  const [previousCountry, setPreviousCountry] = useState(country);
+
+  const selectCountry = (nextCountry: CountryInfo) => {
+    if (nextCountry === country) return;
+    const cachedNews = getCachedNews(nextCountry.name);
+    const cachedSummary = getCachedAiSummary(nextCountry.name);
+    setCountry(nextCountry);
+    if (cachedNews) setNews(cachedNews);
+    if (cachedSummary) setAiSummary(cachedSummary);
+    setIsLoadingNews(!cachedNews);
+    setIsLoadingAi(!cachedSummary);
+  };
 
   const copyToClipboard = (num: string) => {
     if (!num) return;
@@ -121,17 +133,18 @@ export function CountryGuideView() {
   // Fetch default country (India) on mount — instant cache read to prevent reloading spam
   useEffect(() => {
     const cachedIndia = getCachedCountryInfo("India");
-    if (cachedIndia) {
-      setCountry(cachedIndia);
-      setIsInitialLoading(false);
-      return;
-    }
-
-    searchCountryInfo("India")
+    const countryRequest = cachedIndia ? Promise.resolve(cachedIndia) : searchCountryInfo("India");
+    countryRequest
       .then((res) => {
         if (res) {
+          const cachedNews = getCachedNews(res.name);
+          const cachedSummary = getCachedAiSummary(res.name);
           setCountry(res);
-          setCachedCountryInfo("India", res);
+          if (cachedNews) setNews(cachedNews);
+          if (cachedSummary) setAiSummary(cachedSummary);
+          setIsLoadingNews(!cachedNews);
+          setIsLoadingAi(!cachedSummary);
+          if (!cachedIndia) setCachedCountryInfo("India", res);
         }
         setIsInitialLoading(false);
       })
@@ -141,10 +154,10 @@ export function CountryGuideView() {
       });
   }, []);
 
-  // Sync tip percent when country changes
-  useEffect(() => {
+  if (previousCountry !== country) {
+    setPreviousCountry(country);
     if (country) setTipPercent(country.tippingPercent ?? 10);
-  }, [country]);
+  }
 
   // Passport visa snapshot
   const visaSnapshot = useMemo(() => {
@@ -180,20 +193,6 @@ export function CountryGuideView() {
     // 1. Synchronously check client persistent cache
     const cachedNews = getCachedNews(country.name);
     const cachedSummary = getCachedAiSummary(country.name);
-
-    if (cachedNews) {
-      setNews(cachedNews);
-      setIsLoadingNews(false);
-    } else {
-      setIsLoadingNews(true);
-    }
-
-    if (cachedSummary) {
-      setAiSummary(cachedSummary);
-      setIsLoadingAi(false);
-    } else {
-      setIsLoadingAi(true);
-    }
 
     // If both news and AI summary are already cached, terminate here without any network call
     if (cachedNews && cachedSummary) {
@@ -246,11 +245,7 @@ export function CountryGuideView() {
   // Debounced country autocomplete suggestions (>= 2 chars)
   useEffect(() => {
     const trimmed = searchQuery.trim();
-    if (trimmed.length < 2) {
-      setSuggestions([]);
-      setShowDropdown(false);
-      return;
-    }
+    if (trimmed.length < 2) return;
 
     const timer = setTimeout(async () => {
       setIsSuggesting(true);
@@ -284,19 +279,20 @@ export function CountryGuideView() {
 
   const handleSelectCountry = (targetName: string, shouldScroll = true) => {
     setShowDropdown(false);
+    setSuggestions([]);
     setSearchQuery("");
     if (shouldScroll && typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     const cached = getCachedCountryInfo(targetName);
     if (cached) {
-      setCountry(cached);
+      selectCountry(cached);
       return;
     }
     startSearching(async () => {
       const res = await searchCountryInfo(targetName);
       if (res) {
-        setCountry(res);
+        selectCountry(res);
         setCachedCountryInfo(targetName, res);
       }
     });
@@ -422,6 +418,9 @@ export function CountryGuideView() {
                     setSearchQuery(e.target.value);
                     if (e.target.value.trim().length >= 2) {
                       setShowDropdown(true);
+                    } else {
+                      setSuggestions([]);
+                      setShowDropdown(false);
                     }
                   }}
                   onFocus={() => {

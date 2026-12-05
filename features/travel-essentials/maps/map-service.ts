@@ -94,7 +94,14 @@ export async function fetchMapLocationSuggestions(
       return getFallbackSuggestions(cleanQuery);
     }
 
-    const suggestions: MapLocationSuggestion[] = data.map((item: any) => {
+    const suggestions: MapLocationSuggestion[] = data.map((item: {
+      display_name: string;
+      name?: string;
+      lat: string;
+      lon: string;
+      type?: string;
+      class?: string;
+    }) => {
       const parts = (item.display_name || "").split(",");
       const shortName = parts[0]?.trim() || item.name || cleanQuery;
       const secondaryText = parts.slice(1, 3).map((p: string) => p.trim()).join(", ");

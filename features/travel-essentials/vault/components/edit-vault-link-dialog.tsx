@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Link as PrismaLink } from "@prisma/client";
@@ -62,12 +62,14 @@ export function EditVaultLinkDialog({
   );
   const [description, setDescription] = useState(item.description || "");
 
-  useEffect(() => {
+  const [previousItem, setPreviousItem] = useState(item);
+  if (previousItem !== item) {
+    setPreviousItem(item);
     setTitle(item.title);
     setUrl(item.url);
     setCategory((item.category as VaultCategory) || "Resource");
     setDescription(item.description || "");
-  }, [item]);
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

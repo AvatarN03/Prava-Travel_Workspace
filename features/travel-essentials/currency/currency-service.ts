@@ -102,7 +102,7 @@ export async function fetchFxRates(base: string = "INR"): Promise<FxRates | null
     const prevDate = new Date(today.getTime() - 4 * 86400000);
     const prevUrl = `https://api.frankfurter.app/${formatDate(prevDate)}?from=${cleanBase}`;
 
-    let changes: Record<string, number> = {};
+    const changes: Record<string, number> = {};
     let previousRates: Record<string, number> = {};
 
     try {

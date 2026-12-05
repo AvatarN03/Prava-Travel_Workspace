@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import {
   ArrowRightLeft,
@@ -58,6 +58,7 @@ interface CurrencyConverterProps {
 }
 
 type TimeRange = "7D" | "1M" | "3M" | "1Y";
+const subscribeMounted = () => () => {};
 
 export function CurrencyConverter({
   initialRates,
@@ -114,7 +115,22 @@ export function CurrencyConverter({
   }, [rates, baseCurrency, onRefresh]);
 
   // Watchlist state persisted in localStorage
-  const [watchlist, setWatchlist] = useState<string[]>([]);
+  const [editedWatchlist, setWatchlist] = useState<string[] | null>(null);
+  const isMounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
+  const storedWatchlist = useMemo(() => {
+    if (!isMounted) return [];
+    try {
+      const saved = localStorage.getItem("prava_fx_watchlist");
+      const parsed: unknown = saved ? JSON.parse(saved) : null;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter((value): value is string => typeof value === "string");
+      }
+    } catch {
+      // Fall back to the default currencies if storage is unavailable or invalid.
+    }
+    return [...DEFAULT_WATCHLIST_CURRENCIES];
+  }, [isMounted]);
+  const watchlist = (editedWatchlist ?? storedWatchlist).filter((code) => code !== baseCurrency);
 
   // Performance historical chart state
   const [range, setRange] = useState<TimeRange>("1M");
@@ -125,28 +141,6 @@ export function CurrencyConverter({
   // Currency search filter for ratings table
   const [searchQuery, setSearchQuery] = useState("");
   const [currencyToAdd, setCurrencyToAdd] = useState("");
-
-  // Load persisted watchlist from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("prava_fx_watchlist");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setWatchlist(parsed.filter((c) => c !== baseCurrency));
-          return;
-        }
-      }
-    } catch {
-      // Ignore parse error
-    }
-
-    // Default watchlist if none stored (popular destinations for global travelers)
-    const defaults = DEFAULT_WATCHLIST_CURRENCIES.filter(
-      (c) => c !== baseCurrency
-    );
-    setWatchlist([...defaults]);
-  }, [baseCurrency]);
 
   // Persist watchlist changes
   const saveWatchlist = (newList: string[]) => {

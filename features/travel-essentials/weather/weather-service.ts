@@ -4,6 +4,32 @@ import type {
   WeatherData,
 } from "../types";
 
+interface OpenWeatherPlace {
+  name: string;
+  country?: string;
+  state?: string;
+  lat: number;
+  lon: number;
+}
+
+interface MeteoPlace {
+  name: string;
+  country?: string;
+  country_code?: string;
+  admin1?: string;
+  latitude: number;
+  longitude: number;
+}
+
+interface OpenWeatherForecastItem {
+  dt_txt: string;
+  main: { temp: number; feels_like: number; humidity: number };
+  weather?: { id: number; main: string; description: string; icon?: string }[];
+  pop?: number;
+  wind?: { speed?: number };
+  rain?: { "3h"?: number };
+}
+
 // WMO Weather interpretation codes (WW)
 export function getWeatherDescription(code: number): string {
   switch (code) {
@@ -106,7 +132,7 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
 
     const trimmedQuery = query.trim().toLowerCase();
     const exactMatch = geoData.find(
-      (item: any) => item.name?.toLowerCase() === trimmedQuery
+      (item: OpenWeatherPlace) => item.name?.toLowerCase() === trimmedQuery
     );
     const { lat, lon, name, country } = exactMatch || geoData[0];
 
@@ -127,7 +153,7 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
     const sunsetStr = current.sys?.sunset ? formatTime(current.sys.sunset, timezoneOffset) : undefined;
 
     // Group 3-hour forecasts by date (YYYY-MM-DD)
-    const groupedDays: Record<string, typeof forecast.list> = {};
+    const groupedDays: Record<string, OpenWeatherForecastItem[]> = {};
     if (forecast.list && Array.isArray(forecast.list)) {
       for (const item of forecast.list) {
         const dateKey = item.dt_txt.split(" ")[0];
@@ -141,7 +167,7 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
     const dateKeys = Object.keys(groupedDays);
     const forecastDays: DailyForecastItem[] = dateKeys.map((dateKey, idx) => {
       const dayItems = groupedDays[dateKey];
-      const temps = dayItems.map((i: any) => i.main.temp);
+      const temps = dayItems.map((i) => i.main.temp);
       const minTemp = Math.round(Math.min(...temps));
       const maxTemp = Math.round(Math.max(...temps));
       const midItem = dayItems[Math.floor(dayItems.length / 2)] || dayItems[0];
@@ -153,18 +179,18 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
         midItem.weather?.[0]?.description || ""
       );
 
-      const pops = dayItems.map((i: any) => Math.round((i.pop || 0) * 100));
+      const pops = dayItems.map((i) => Math.round((i.pop || 0) * 100));
       const maxPop = Math.max(0, ...pops);
       const avgWind = Math.round(
-        dayItems.reduce((acc: number, cur: any) => acc + (cur.wind?.speed || 0), 0) / dayItems.length
+        dayItems.reduce((acc, cur) => acc + (cur.wind?.speed || 0), 0) / dayItems.length
       );
       const avgHum = Math.round(
-        dayItems.reduce((acc: number, cur: any) => acc + (cur.main?.humidity || 0), 0) / dayItems.length
+        dayItems.reduce((acc, cur) => acc + (cur.main?.humidity || 0), 0) / dayItems.length
       );
 
       const { dayName, formattedDate } = formatDayName(dateKey, idx);
 
-      const hourly: HourlyForecastItem[] = dayItems.map((item: any) => {
+      const hourly: HourlyForecastItem[] = dayItems.map((item) => {
         const timePart = item.dt_txt.split(" ")[1]?.slice(0, 5) || "12:00";
         const hourNum = parseInt(timePart.split(":")[0], 10) || 0;
         const itemWeatherId = item.weather?.[0]?.id || 800;
@@ -198,7 +224,7 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
         weatherDescription: desc,
         weatherIcon: midItem.weather?.[0]?.icon,
         precipitationProbability: maxPop,
-        precipitationAmount: dayItems.reduce((acc: number, cur: any) => acc + (cur.rain?.["3h"] || 0), 0),
+        precipitationAmount: dayItems.reduce((acc, cur) => acc + (cur.rain?.["3h"] || 0), 0),
         windSpeed: avgWind,
         humidity: avgHum,
         sunrise: sunriseStr,
@@ -270,11 +296,11 @@ async function fetchFromOpenMeteo(query: string): Promise<WeatherData | null> {
     // Find exact city name match first
     const trimmed = query.trim().toLowerCase();
     const exactMatch = geoData.results.find(
-      (r: any) => r.name?.toLowerCase() === trimmed
+      (r: MeteoPlace) => r.name?.toLowerCase() === trimmed
     );
     // Prioritize Indian destinations when ambiguous or matching
     const indianMatch = geoData.results.find(
-      (r: any) => r.country_code?.toUpperCase() === "IN" || r.country?.toLowerCase() === "india"
+      (r: MeteoPlace) => r.country_code?.toUpperCase() === "IN" || r.country?.toLowerCase() === "india"
     );
     const place = exactMatch || indianMatch || geoData.results[0];
     const { latitude, longitude, name, country } = place;
@@ -585,13 +611,13 @@ export async function fetchCitySuggestions(query: string): Promise<import("../ty
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           // Prioritize Indian destinations
-          const sorted = [...data].sort((a: any, b: any) => {
+          const sorted = (data as OpenWeatherPlace[]).slice().sort((a, b) => {
             const aIsIN = a.country === "IN" ? 1 : 0;
             const bIsIN = b.country === "IN" ? 1 : 0;
             return bIsIN - aIsIN;
           });
 
-          return sorted.slice(0, 5).map((item: any) => {
+          return sorted.slice(0, 5).map((item) => {
             const parts: string[] = [item.name];
             if (item.state && item.state !== item.name) parts.push(item.state);
             if (item.country) parts.push(item.country);
@@ -622,13 +648,13 @@ export async function fetchCitySuggestions(query: string): Promise<import("../ty
       const data = await res.json();
       if (data.results && Array.isArray(data.results)) {
         // Prioritize Indian destinations
-        const sorted = [...data.results].sort((a: any, b: any) => {
+        const sorted = (data.results as MeteoPlace[]).slice().sort((a, b) => {
           const aIsIN = a.country_code?.toUpperCase() === "IN" || a.country?.toLowerCase() === "india" ? 1 : 0;
           const bIsIN = b.country_code?.toUpperCase() === "IN" || b.country?.toLowerCase() === "india" ? 1 : 0;
           return bIsIN - aIsIN;
         });
 
-        return sorted.slice(0, 5).map((item: any) => {
+        return sorted.slice(0, 5).map((item) => {
           const parts: string[] = [item.name];
           if (item.admin1 && item.admin1 !== item.name) parts.push(item.admin1);
           if (item.country) parts.push(item.country);

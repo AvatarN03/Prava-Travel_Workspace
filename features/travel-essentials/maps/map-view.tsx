@@ -107,9 +107,16 @@ export function MapView() {
 
   // Nearby Travel Essentials POI state
   const [pois, setPois] = useState<NearbyEssentialPOI[]>([]);
-  const [isLoadingPois, setIsLoadingPois] = useState(false);
+  const [isLoadingPois, setIsLoadingPois] = useState(true);
   const [activeCategory, setActiveCategory] = useState<"all" | EssentialCategory>("all");
   const [selectedPoi, setSelectedPoi] = useState<NearbyEssentialPOI | null>(null);
+  const [previousCenter, setPreviousCenter] = useState(center);
+
+  if (previousCenter !== center) {
+    setPreviousCenter(center);
+    setIsLoadingPois(true);
+    setSelectedPoi(null);
+  }
 
   // Debounced fetch for suggestions (stops if selection is made)
   useEffect(() => {
@@ -119,11 +126,7 @@ export function MapView() {
     }
 
     const trimmed = searchQuery.trim();
-    if (trimmed.length < 3) {
-      setSuggestions([]);
-      setShowDropdown(false);
-      return;
-    }
+    if (trimmed.length < 3) return;
 
     const timer = setTimeout(async () => {
       setIsSuggesting(true);
@@ -160,9 +163,6 @@ export function MapView() {
   // Fetch nearby travel essentials whenever center coordinates change
   useEffect(() => {
     let isCancelled = false;
-    setIsLoadingPois(true);
-    setSelectedPoi(null);
-
     fetchNearbyTravelEssentials(center[0], center[1], "all")
       .then((data) => {
         if (!isCancelled) {
@@ -360,6 +360,9 @@ export function MapView() {
                     setSearchQuery(e.target.value);
                     if (e.target.value.trim().length >= 3) {
                       setShowDropdown(true);
+                    } else {
+                      setSuggestions([]);
+                      setShowDropdown(false);
                     }
                   }}
                   onFocus={() => {

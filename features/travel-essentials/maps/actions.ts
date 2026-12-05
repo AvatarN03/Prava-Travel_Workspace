@@ -10,6 +10,24 @@ import {
 const serverPoiCache = new Map<string, { data: NearbyEssentialPOI[]; timestamp: number }>();
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
+interface OverpassElement {
+  id?: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+}
+
+interface GooglePlace {
+  geometry: { location: { lat: number; lng: number } };
+  place_id?: string;
+  name: string;
+  types?: string[];
+  vicinity?: string;
+  rating?: number;
+  opening_hours?: { open_now?: boolean };
+}
+
 /**
  * Calculate distance in meters using Haversine formula
  */
@@ -166,11 +184,11 @@ export async function getNearbyEssentialsAction(
       const raw = await res.json();
       if (!Array.isArray(raw.elements)) continue;
 
-      const pois: NearbyEssentialPOI[] = raw.elements
-        .filter((el: any) => (el.lat || el.center?.lat) && (el.lon || el.center?.lon))
-        .map((el: any) => {
-          const itemLat = el.lat || el.center.lat;
-          const itemLon = el.lon || el.center.lon;
+      const pois: NearbyEssentialPOI[] = (raw.elements as OverpassElement[])
+        .filter((el) => (el.lat || el.center?.lat) && (el.lon || el.center?.lon))
+        .map((el) => {
+          const itemLat = el.lat || el.center!.lat;
+          const itemLon = el.lon || el.center!.lon;
           const tags = el.tags || {};
 
           let itemCategory: EssentialCategory = "supermarket";
@@ -289,7 +307,7 @@ async function fetchGooglePlacesNearby(
   const data = await res.json();
   if (!Array.isArray(data.results)) return [];
 
-  return data.results.map((place: any, index: number) => {
+  return data.results.map((place: GooglePlace, index: number) => {
     const pLat = place.geometry.location.lat;
     const pLon = place.geometry.location.lng;
     const distanceMeters = calculateDistanceMeters(lat, lon, pLat, pLon);

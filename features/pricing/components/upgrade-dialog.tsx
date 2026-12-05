@@ -37,14 +37,12 @@ export function UpgradeDialog({
 }: UpgradeDialogProps) {
   const router = useRouter();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
-  const [pricing, setPricing] = useState<ConvertedPricingDTO | null>(globalPricingCache);
+  const [pricingState, setPricing] = useState<ConvertedPricingDTO | null>(globalPricingCache);
+  const pricing = pricingState ?? globalPricingCache;
 
   useEffect(() => {
     if (!open) return;
-    if (globalPricingCache) {
-      setPricing(globalPricingCache);
-      return;
-    }
+    if (globalPricingCache) return;
 
     getUserPricingCurrency().then((res) => {
       globalPricingCache = res;

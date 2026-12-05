@@ -407,9 +407,17 @@ export async function fetchCountryNews(countryName: string): Promise<CountryNews
         const data = await res.json();
         if (data.status === "ok" && Array.isArray(data.articles) && data.articles.length > 0) {
           const articles: CountryNewsArticle[] = data.articles
-            .filter((a: any) => a.title && a.title !== "[Removed]")
+            .filter((a: { title?: string }) => a.title && a.title !== "[Removed]")
             .slice(0, 4)
-            .map((a: any) => ({
+            .map((a: {
+              title: string;
+              description?: string | null;
+              content?: string | null;
+              url: string;
+              source?: { name?: string | null } | null;
+              publishedAt: string;
+              urlToImage?: string | null;
+            }) => ({
               title: a.title,
               description: a.description || a.content || "Read latest updates from international news correspondents.",
               url: a.url,
@@ -464,7 +472,7 @@ export async function fetchCountryNews(countryName: string): Promise<CountryNews
 /**
  * Safely parse JSON from AI responses (handles markdown code fences and trailing text)
  */
-function extractJsonPayload(raw: string): any {
+function extractJsonPayload(raw: string): Partial<CountryAiSummary> | null {
   if (!raw) return null;
   try {
     return JSON.parse(raw);

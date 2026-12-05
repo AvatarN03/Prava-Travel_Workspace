@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import {
   ExternalLink,
@@ -62,12 +62,14 @@ export function ProfileEditor({ initialProfile }: ProfileEditorProps) {
         : "overview";
 
   const [activeTab, setActiveTab] = useState<TabKey>(validInitialTab);
+  const [previousTabFromQuery, setPreviousTabFromQuery] = useState(tabFromQuery);
   const [isSaving, startSaving] = useTransition();
   const [isSavingAiPreferences, startSavingAiPreferences] = useTransition();
   const [isUpdatingCurrency, setIsUpdatingCurrency] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  useEffect(() => {
+  if (previousTabFromQuery !== tabFromQuery) {
+    setPreviousTabFromQuery(tabFromQuery);
     if (tabFromQuery) {
       if (tabFromQuery === "overview" || tabFromQuery === "general" || tabFromQuery === "security") {
         setActiveTab(tabFromQuery);
@@ -75,7 +77,7 @@ export function ProfileEditor({ initialProfile }: ProfileEditorProps) {
         setActiveTab("general");
       }
     }
-  }, [tabFromQuery]);
+  }
 
   const handleTabChange = (tab: TabKey) => {
     setActiveTab(tab);
