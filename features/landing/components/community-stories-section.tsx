@@ -144,7 +144,7 @@ export function CommunityStoriesSection() {
               visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
               exit: { opacity: 0, transition: { duration: 0.15 } },
             }}
-            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 md:snap-none"
+            className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 sm:-mx-10 sm:scroll-px-10 sm:px-10 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 md:scroll-px-0 md:snap-none"
           >
             {filteredStories.map((story) => (
               <motion.div
@@ -154,7 +154,7 @@ export function CommunityStoriesSection() {
                   visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, ease: easeDecelerate } },
                   exit: { opacity: 0, scale: 0.98, transition: { duration: 0.15 } },
                 }}
-                className="group flex min-w-[78%] cursor-pointer snap-start flex-col justify-between overflow-hidden rounded-sm border border-zinc-200/90 bg-[#FAFAF9]/90 shadow-xs transition-all hover:border-zinc-300 md:min-w-0"
+                className="group flex w-[76%] shrink-0 cursor-pointer snap-start flex-col justify-between overflow-hidden rounded-sm border border-zinc-200/90 bg-[#FAFAF9]/90 shadow-xs transition-all hover:border-zinc-300 md:w-auto md:shrink"
               >
                 <div>
                   <div className="relative h-44 w-full overflow-hidden bg-zinc-100 sm:h-52 md:h-60">
