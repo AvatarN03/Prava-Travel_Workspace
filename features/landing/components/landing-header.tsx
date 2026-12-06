@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
 
 import { ThemeToggle } from "@/components/app-shell";
@@ -22,11 +23,13 @@ interface LandingHeaderProps {
 }
 
 const subscribeMounted = () => () => {};
+const easeDecelerate = [0.16, 1, 0.3, 1] as const;
 
 export function LandingHeader({ user }: LandingHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSectionTheme, setActiveSectionTheme] = useState<"light" | "dark">("light");
   const [activeSectionAlwaysDark, setActiveSectionAlwaysDark] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const { resolvedTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
 
@@ -90,6 +93,30 @@ export function LandingHeader({ user }: LandingHeaderProps) {
     };
   }, [evaluateNavbarTheme]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   // The navbar turns dark text->light text when the section is dark AND the page is in dark mode,
   // OR if the section itself has an inherently dark surface (such as the photographic LandscapeBanner).
   const isNavDark = mounted && (
@@ -119,7 +146,7 @@ export function LandingHeader({ user }: LandingHeaderProps) {
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
       window.scrollTo({
-        top: offsetPosition,
+        top: Math.max(0, offsetPosition),
         behavior: "smooth",
       });
       window.history.pushState(null, "", `#${targetId}`);
@@ -128,6 +155,7 @@ export function LandingHeader({ user }: LandingHeaderProps) {
 
   return (
     <header
+      ref={headerRef}
       className={cn(
         "sticky top-0 z-50 w-full backdrop-blur-md backdrop-saturate-150 transition-all duration-300",
         isNavDark
@@ -189,10 +217,10 @@ export function LandingHeader({ user }: LandingHeaderProps) {
               <Button
                 size="sm"
                 className={cn(
-                  "text-xs font-medium px-4 h-8 rounded-sm gap-1.5 cursor-pointer shadow-none transition-all duration-300",
+                  "text-xs font-medium px-4 h-8 rounded-sm gap-1.5 cursor-pointer shadow-none transition-all duration-300 border-transparent",
                   isNavDark
-                    ? "bg-zinc-100 text-zinc-950 hover:bg-white"
-                    : "bg-zinc-950 text-white hover:bg-black"
+                    ? "bg-zinc-100 text-zinc-950 hover:bg-white dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                    : "bg-zinc-950 text-white hover:bg-black dark:bg-zinc-950 dark:text-white dark:hover:bg-black"
                 )}
               >
                 <span>Dashboard</span>
@@ -218,10 +246,10 @@ export function LandingHeader({ user }: LandingHeaderProps) {
                 asChild
                 size="sm"
                 className={cn(
-                  "text-xs font-medium px-4 h-8 rounded-sm gap-1.5 cursor-pointer shadow-none transition-all duration-300",
+                  "text-xs font-medium px-4 h-8 rounded-sm gap-1.5 cursor-pointer shadow-none transition-all duration-300 border-transparent",
                   isNavDark
-                    ? "bg-zinc-100 text-zinc-950 hover:bg-white"
-                    : "bg-zinc-950 text-white hover:bg-black"
+                    ? "bg-zinc-100 text-zinc-950 hover:bg-white dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                    : "bg-zinc-950 text-white hover:bg-black dark:bg-zinc-950 dark:text-white dark:hover:bg-black"
                 )}
               >
                 <Link href="/auth?tab=signup">
@@ -237,85 +265,173 @@ export function LandingHeader({ user }: LandingHeaderProps) {
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             className={cn(
-              "md:hidden p-1.5 rounded-sm transition-colors duration-300 cursor-pointer",
+              "md:hidden p-1.5 rounded-sm transition-colors duration-300 cursor-pointer flex items-center justify-center",
               isNavDark
                 ? "text-zinc-300 hover:bg-zinc-800"
                 : "text-zinc-600 hover:bg-zinc-100"
             )}
             aria-label="Toggle Navigation Menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="landing-mobile-menu"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <AnimatePresence mode="wait" initial={false}>
+              {mobileMenuOpen ? (
+                <motion.span
+                  key="close-icon"
+                  initial={{ opacity: 0, rotate: -90, scale: 0.75 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 90, scale: 0.75 }}
+                  transition={{ duration: 0.16, ease: easeDecelerate }}
+                  className="inline-flex"
+                >
+                  <X className="h-5 w-5" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="menu-icon"
+                  initial={{ opacity: 0, rotate: 90, scale: 0.75 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: -90, scale: 0.75 }}
+                  transition={{ duration: 0.16, ease: easeDecelerate }}
+                  className="inline-flex"
+                >
+                  <Menu className="h-5 w-5" />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div
-          className={cn(
-            "md:hidden border-t backdrop-blur-lg px-6 py-5 space-y-4 transition-colors duration-300",
-            isNavDark
-              ? "border-zinc-800/80 bg-zinc-950/90 text-zinc-200"
-              : "border-zinc-200/80 bg-white/90 text-zinc-800"
-          )}
-        >
-          <nav className="flex flex-col space-y-3 text-sm font-medium">
-            {LANDING_NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleNavClick(e, item.id)}
-                className={cn(
-                  "py-1 cursor-pointer transition-colors duration-200",
-                  isNavDark ? "hover:text-white" : "hover:text-zinc-950"
-                )}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <div
+      {/* Mobile Drawer Menu (overlaid below sticky header so page content never shifts) */}
+      <AnimatePresence initial={false}>
+        {mobileMenuOpen && (
+          <motion.div
+            id="landing-mobile-menu"
+            key="landing-mobile-menu"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{
+              height: "auto",
+              opacity: 1,
+              transition: {
+                height: { duration: 0.28, ease: easeDecelerate },
+                opacity: { duration: 0.2, ease: "easeOut" },
+              },
+            }}
+            exit={{
+              height: 0,
+              opacity: 0,
+              transition: {
+                height: { duration: 0.22, ease: easeDecelerate },
+                opacity: { duration: 0.14, ease: "easeIn" },
+              },
+            }}
             className={cn(
-              "pt-2 border-t flex flex-col gap-2",
-              isNavDark ? "border-zinc-800" : "border-zinc-200"
+              "md:hidden absolute inset-x-0 top-full z-40 overflow-hidden border-b shadow-lg backdrop-blur-lg transition-colors duration-300",
+              isNavDark
+                ? "border-zinc-800/80 bg-zinc-950/95 text-zinc-200 shadow-black/40"
+                : "border-zinc-200/80 bg-white/95 text-zinc-800 shadow-zinc-950/10"
             )}
           >
-            {user ? (
-              <Button
-                asChild
+            <div className="px-6 py-5 space-y-4">
+              <motion.nav
+                initial="closed"
+                animate="open"
+                exit="closed"
+                variants={{
+                  closed: { opacity: 0 },
+                  open: {
+                    opacity: 1,
+                    transition: { staggerChildren: 0.04, delayChildren: 0.04 },
+                  },
+                }}
+                className="flex flex-col space-y-3 text-sm font-medium"
+              >
+                {LANDING_NAV_ITEMS.map((item) => (
+                  <motion.a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => handleNavClick(e, item.id)}
+                    variants={{
+                      closed: { opacity: 0, y: -6 },
+                      open: {
+                        opacity: 1,
+                        y: 0,
+                        transition: { duration: 0.22, ease: easeDecelerate },
+                      },
+                    }}
+                    className={cn(
+                      "py-1 cursor-pointer transition-colors duration-200",
+                      isNavDark ? "hover:text-white" : "hover:text-zinc-950"
+                    )}
+                  >
+                    {item.label}
+                  </motion.a>
+                ))}
+              </motion.nav>
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: 0.22, delay: 0.14, ease: easeDecelerate },
+                }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 className={cn(
-                  "w-full rounded-sm text-xs",
-                  isNavDark ? "bg-zinc-100 text-zinc-950" : "bg-zinc-950 text-white"
+                  "pt-2 border-t flex flex-col gap-2",
+                  isNavDark ? "border-zinc-800" : "border-zinc-200"
                 )}
               >
-                <Link href="/dashboard">Go to Dashboard</Link>
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  asChild
-                  className={cn(
-                    "w-full rounded-sm text-xs",
-                    isNavDark ? "border-zinc-700 text-zinc-200" : "border-zinc-300"
-                  )}
-                >
-                  <Link href="/auth">Sign In</Link>
-                </Button>
-                <Button
-                  asChild
-                  className={cn(
-                    "w-full rounded-sm text-xs",
-                    isNavDark ? "bg-zinc-100 text-zinc-950" : "bg-zinc-950 text-white"
-                  )}
-                >
-                  <Link href="/auth?tab=signup">Start Planning</Link>
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+                {user ? (
+                  <Button
+                    asChild
+                    className={cn(
+                      "w-full rounded-sm text-xs border-transparent shadow-none",
+                      isNavDark
+                        ? "bg-zinc-100 text-zinc-950 hover:bg-white dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                        : "bg-zinc-950 text-white hover:bg-black dark:bg-zinc-950 dark:text-white dark:hover:bg-black"
+                    )}
+                  >
+                    <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)}>
+                      Go to Dashboard
+                    </Link>
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      asChild
+                      className={cn(
+                        "w-full rounded-sm text-xs shadow-none",
+                        isNavDark
+                          ? "bg-transparent border-zinc-700 text-zinc-100 hover:bg-zinc-800 hover:text-white"
+                          : "bg-white border-zinc-300 text-zinc-900 hover:bg-zinc-100 hover:text-zinc-950"
+                      )}
+                    >
+                      <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
+                        Sign In
+                      </Link>
+                    </Button>
+                    <Button
+                      asChild
+                      className={cn(
+                        "w-full rounded-sm text-xs border-transparent shadow-none",
+                        isNavDark
+                          ? "bg-zinc-100 text-zinc-950 hover:bg-white dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                          : "bg-zinc-950 text-white hover:bg-black dark:bg-zinc-950 dark:text-white dark:hover:bg-black"
+                      )}
+                    >
+                      <Link href="/auth?tab=signup" onClick={() => setMobileMenuOpen(false)}>
+                        Start Planning
+                      </Link>
+                    </Button>
+                  </>
+                )}
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
