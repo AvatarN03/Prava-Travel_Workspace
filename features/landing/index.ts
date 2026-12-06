@@ -1,4 +1,5 @@
 export { LandingHeader } from "./components/landing-header";
+export { GithubStarLink } from "./components/github-star-link";
 export { HeroSection } from "./components/hero-section";
 export { ThesisSection } from "./components/thesis-section";
 export { ScatteredVsUnified } from "./components/scattered-vs-unified";

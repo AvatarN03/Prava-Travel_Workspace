@@ -14,6 +14,8 @@ import { ButtonGroup } from "@/components/ui/button-group";
 
 import { cn } from "@/lib/utils";
 
+import { GithubStarLink } from "./github-star-link";
+
 import { LANDING_NAV_ITEMS } from "@/features/landing/constants";
 
 import type { User } from "@supabase/supabase-js";
@@ -210,6 +212,7 @@ export function LandingHeader({ user }: LandingHeaderProps) {
 
         {/* Right CTA Group */}
         <div className="flex items-center gap-3 sm:gap-4">
+          <GithubStarLink isNavDark={isNavDark} className="hidden md:inline-flex" />
           <ThemeToggle />
 
           {user ? (
@@ -427,6 +430,11 @@ export function LandingHeader({ user }: LandingHeaderProps) {
                     </Button>
                   </>
                 )}
+                <GithubStarLink
+                  variant="mobile-row"
+                  isNavDark={isNavDark}
+                  onNavigate={() => setMobileMenuOpen(false)}
+                />
               </motion.div>
             </div>
           </motion.div>

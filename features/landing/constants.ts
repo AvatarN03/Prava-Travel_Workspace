@@ -1,5 +1,9 @@
 import { Calendar, CreditCard, Hotel } from "lucide-react";
 
+// Public GitHub repository URL for Prava Travel Workspace.
+export const PRAVA_GITHUB_REPO_URL =
+  "https://github.com/AvatarN03/Prava-Travel_Workspace";
+
 // Navigation items used by LandingHeader for desktop and mobile menus.
 export const LANDING_NAV_ITEMS = [
   { id: "workspace", label: "Workspace" },
