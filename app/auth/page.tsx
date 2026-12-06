@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
   Compass,
   Eye,
@@ -20,7 +19,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { ThemeToggle } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthBackgroundPattern } from "./auth-background-pattern";
@@ -237,45 +235,29 @@ function AuthForm() {
         aria-hidden="true"
       />
 
-      {/* Minimalist Top Navigation */}
-      <header className="relative z-20 border-b border-border/80 bg-card/70 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8 lg:px-12">
-          {/* Brand Wordmark */}
-          <Link
-            href="/"
-            className="group flex items-center gap-3 cursor-pointer"
-            aria-label="Back to Prava home"
-          >
-            <Image
-              src="/logo.png"
-              alt="Prava Logo"
-              width={26}
-              height={26}
-              className="w-6.5 h-6.5 object-contain transition-transform duration-300 group-hover:scale-105"
-              priority
-            />
-            <span className="font-brand font-medium tracking-[0.26em] text-base uppercase text-foreground transition-colors">
-              Prava
-            </span>
-          </Link>
-
-          {/* Right Controls */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            <ThemeToggle />
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer px-2.5 py-1.5 rounded-sm hover:bg-muted"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-              <span className="hidden sm:inline">Back to Home</span>
-              <span className="sm:hidden">Home</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      {/* Centered Brand Wordmark */}
+      <div className="relative z-20 flex justify-center pt-7 sm:pt-9 px-4">
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-3 rounded-sm px-3 py-1.5 cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          aria-label="Back to Prava home"
+        >
+          <Image
+            src="/logo.png"
+            alt="Prava Logo"
+            width={26}
+            height={26}
+            className="w-6.5 h-6.5 object-contain transition-transform duration-300 group-hover:scale-105"
+            priority
+          />
+          <span className="font-brand font-medium tracking-[0.26em] text-base uppercase text-foreground transition-colors">
+            Prava
+          </span>
+        </Link>
+      </div>
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:py-10">
         <div className="mx-auto w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           
           {/* Left Feature & Narrative Column (Desktop Only) */}
