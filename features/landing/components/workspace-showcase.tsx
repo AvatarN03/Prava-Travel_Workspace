@@ -216,13 +216,13 @@ export function WorkspaceShowcase() {
               {isMobileMenuOpen && (
                 <>
                   <motion.button type="button" aria-label="Close workspace menu" className="absolute inset-0 z-30 bg-zinc-950/35 md:hidden cursor-pointer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsMobileMenuOpen(false)} />
-                  <motion.aside className="absolute inset-y-0 left-0 z-40 w-[82%] max-w-xs border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-4 shadow-2xl md:hidden" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: easeDecelerate }}>
-                    <div className="flex items-center justify-between pb-4 border-b border-zinc-200/80 dark:border-zinc-800/80">
+                  <motion.aside className="absolute inset-y-0 left-0 z-40 w-[82%] max-w-xs border-r border-zinc-800 dark:border-zinc-200 bg-zinc-950 dark:bg-zinc-50 p-4 shadow-2xl md:hidden transition-colors" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.28, ease: easeDecelerate }}>
+                    <div className="flex items-center justify-between pb-4 border-b border-zinc-800/80 dark:border-zinc-200/80">
                       <div>
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Active Trip</p>
-                        <p className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Royal Rajasthan Circuit</p>
+                        <p className="text-sm font-semibold text-zinc-50 dark:text-zinc-950">Royal Rajasthan Circuit</p>
                       </div>
-                      <button type="button" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer" aria-label="Close workspace menu">
+                      <button type="button" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 dark:text-zinc-500 dark:hover:bg-zinc-200/70 dark:hover:text-zinc-900 cursor-pointer transition-colors" aria-label="Close workspace menu">
                         <X className="h-4 w-4" />
                       </button>
                     </div>
@@ -231,9 +231,9 @@ export function WorkspaceShowcase() {
                         const Icon = tab.icon;
                         const isActive = activeTab === tab.id;
                         return (
-                          <button key={tab.id} type="button" onClick={() => { setActiveTab(tab.id); setIsMobileMenuOpen(false); }} className={`w-full flex items-center justify-between px-3 py-3 rounded-xs text-xs font-medium cursor-pointer ${isActive ? "text-zinc-950 dark:text-zinc-100 font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700" : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800/50"}`}>
+                          <button key={tab.id} type="button" onClick={() => { setActiveTab(tab.id); setIsMobileMenuOpen(false); }} className={`w-full flex items-center justify-between px-3 py-3 rounded-xs text-xs font-medium cursor-pointer transition-colors ${isActive ? "text-zinc-100 dark:text-zinc-950 font-semibold bg-zinc-800 dark:bg-white border border-zinc-700 dark:border-zinc-200 shadow-xs" : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 dark:text-zinc-600 dark:hover:text-zinc-900 dark:hover:bg-zinc-200/60"}`}>
                             <span className="flex items-center gap-2.5"><Icon className="h-3.5 w-3.5" />{tab.label}</span>
-                            {tab.badge && <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{tab.badge}</span>}
+                            {tab.badge && <span className={`text-[10px] ${isActive ? "text-zinc-300 dark:text-zinc-700" : "text-zinc-500 dark:text-zinc-400"}`}>{tab.badge}</span>}
                           </button>
                         );
                       })}
@@ -244,23 +244,23 @@ export function WorkspaceShowcase() {
             </AnimatePresence>
             {/* Interior Grid: Left Nav Sidebar + Right Active Canvas with increased height */}
             <div className="grid grid-cols-1 md:grid-cols-12 min-h-[660px] md:min-h-[700px] lg:min-h-[740px]">
-              {/* Left Workspace Navigation Sidebar */}
-              <div className="hidden md:flex md:col-span-3 border-b md:border-b-0 md:border-r border-zinc-200/80 dark:border-zinc-800/80 p-4 sm:p-5 flex-col justify-between bg-zinc-50/70 dark:bg-zinc-950/60">
+              {/* Left Workspace Navigation Sidebar (intentionally inverted vs. page theme) */}
+              <div className="hidden md:flex md:col-span-3 border-b md:border-b-0 md:border-r border-zinc-800/80 dark:border-zinc-200/80 p-4 sm:p-5 flex-col justify-between bg-zinc-950 dark:bg-zinc-50 transition-colors">
                 <div className="space-y-5">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                         Active Trip
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 dark:text-emerald-600 font-medium">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         Live
                       </span>
                     </div>
-                    <h3 className="font-semibold text-sm text-zinc-950 dark:text-zinc-50">
+                    <h3 className="font-semibold text-sm text-zinc-50 dark:text-zinc-950">
                       Royal Rajasthan Circuit
                     </h3>
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
                       8 Days · 18 Stops
                     </p>
                   </div>
@@ -277,14 +277,14 @@ export function WorkspaceShowcase() {
                           onClick={() => setActiveTab(tab.id as WorkspaceTab)}
                           className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-xs text-xs font-medium transition-colors duration-200 cursor-pointer ${
                             isActive
-                              ? "text-zinc-950 dark:text-zinc-100 font-semibold"
-                              : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800/50"
+                              ? "text-zinc-100 dark:text-zinc-950 font-semibold"
+                              : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 dark:text-zinc-600 dark:hover:text-zinc-900 dark:hover:bg-zinc-200/60"
                           }`}
                         >
                           {isActive && (
                             <motion.div
                               layoutId="workspace-active-tab-pill"
-                              className="absolute inset-0 bg-white shadow-xs border border-zinc-200/90 dark:bg-zinc-800 dark:border-zinc-700 rounded-xs"
+                              className="absolute inset-0 bg-zinc-800/90 border border-zinc-700 dark:bg-white dark:border-zinc-200/90 dark:shadow-xs rounded-xs"
                               transition={{ type: "spring", stiffness: 450, damping: 32 }}
                             />
                           )}
@@ -296,8 +296,8 @@ export function WorkspaceShowcase() {
                             <span
                               className={`relative z-10 text-[10px] tabular-nums px-1.5 py-0.5 rounded-xs font-medium ${
                                 isActive
-                                  ? "bg-zinc-100 text-zinc-800 border border-zinc-200/80 dark:bg-zinc-700 dark:text-zinc-200 dark:border-zinc-600"
-                                  : "text-zinc-400 dark:text-zinc-500"
+                                  ? "bg-zinc-700 text-zinc-200 border border-zinc-600 dark:bg-zinc-100 dark:text-zinc-800 dark:border-zinc-200/80"
+                                  : "text-zinc-500 dark:text-zinc-400"
                               }`}
                             >
                               {tab.badge}
@@ -310,9 +310,9 @@ export function WorkspaceShowcase() {
                 </div>
 
                 {/* Bottom Offline Status */}
-                <div className="pt-4 border-t border-zinc-200/80 dark:border-zinc-800/80">
-                  <div className="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
-                    <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                <div className="pt-4 border-t border-zinc-800/80 dark:border-zinc-200/80">
+                  <div className="flex items-center justify-between text-[10px] text-zinc-500 dark:text-zinc-400">
+                    <span className="flex items-center gap-1.5 text-emerald-400 dark:text-emerald-600 font-medium">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       Synced offline
                     </span>
