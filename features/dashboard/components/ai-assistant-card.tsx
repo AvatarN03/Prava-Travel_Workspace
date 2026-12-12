@@ -26,14 +26,16 @@ export function AiAssistantCard() {
         </div>
 
         <div className="flex flex-1 items-center justify-center py-5">
-          <div className="relative h-32 w-32 overflow-hidden rounded-full ring-4 ring-primary/10 shadow-sm sm:h-36 sm:w-36">
-            <Image
-              src="/avatars/ichinose.png"
-              alt=""
-              fill
-              sizes="144px"
-              className="object-cover"
-            />
+          <div className="h-32 w-32 overflow-hidden rounded-full p-3 ring-4 ring-primary/10 shadow-sm sm:h-36 sm:w-36 sm:p-3.5">
+            <div className="relative h-full w-full">
+              <Image
+                src="/avatars/ichinose.png"
+                alt=""
+                fill
+                sizes="144px"
+                className="object-contain"
+              />
+            </div>
           </div>
         </div>
 

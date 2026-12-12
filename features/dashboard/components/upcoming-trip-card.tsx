@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 
 import {
+  Archive,
   ArrowRight,
   BedDouble,
   Calendar,
   CheckCircle2,
   Clock,
+  Layers,
   MapPin,
   Plane,
 } from "lucide-react";
@@ -125,19 +127,31 @@ export function UpcomingTripCard({ trip }: UpcomingTripCardProps) {
                 </div>
 
                 {/* Dates & duration metadata */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-xs text-muted-foreground tabular-nums">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1 font-sans text-xs text-muted-foreground tabular-nums">
                   <span className="inline-flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-muted-foreground/80 shrink-0" />
                     {formatDateRange(trip.startDate, trip.endDate)}
                   </span>
-                  {trip.durationDays && (
+                  {trip.durationDays ? (
                     <>
-                      <span>·</span>
-                      <span>{trip.durationDays} days</span>
+                      <span className="hidden sm:inline" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-muted-foreground/80 shrink-0 sm:hidden" />
+                        {trip.durationDays} {trip.durationDays === 1 ? "day" : "days"}
+                      </span>
                     </>
-                  )}
-                  <span>·</span>
-                  <span className="font-sans font-medium text-foreground/70">
+                  ) : null}
+                  <span className="hidden sm:inline" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-sans font-medium text-foreground/70">
+                    {trip.isPastTrip ? (
+                      <Archive className="w-3.5 h-3.5 text-muted-foreground/80 shrink-0 sm:hidden" />
+                    ) : (
+                      <Layers className="w-3.5 h-3.5 text-muted-foreground/80 shrink-0 sm:hidden" />
+                    )}
                     {trip.isPastTrip ? "Archived Journey" : "Active Workspace"}
                   </span>
                 </div>
@@ -187,8 +201,8 @@ export function UpcomingTripCard({ trip }: UpcomingTripCardProps) {
               </div>
 
               {/* Bottom Actions Bar */}
-              <div className="pt-4 border-t border-border/60 flex items-center justify-between gap-3">
-                <Button asChild className="dashboard-btn-primary h-9 px-4 gap-2">
+              <div className="pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                <Button asChild className="dashboard-btn-primary h-9 px-4 gap-2 w-full sm:w-auto justify-center">
                     <Link href={`/trips/${trip.id}`}>
                       Open trip workspace
                       <ArrowRight className="w-4 h-4 ml-0.5" />
@@ -197,7 +211,7 @@ export function UpcomingTripCard({ trip }: UpcomingTripCardProps) {
 
                 <Link
                   href="/trips"
-                  className="inline-flex items-center gap-2 h-9 px-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 h-9 px-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap w-full sm:w-auto"
                 >
                   View my trips
                   <ArrowRight className="w-3.5 h-3.5" />

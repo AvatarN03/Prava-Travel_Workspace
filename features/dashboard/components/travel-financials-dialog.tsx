@@ -151,10 +151,10 @@ export function TravelFinancialsDialog({
         {trigger || (
           <button
             type="button"
-            className="text-left w-full cursor-pointer hover:opacity-90 transition-opacity"
+            className="text-left w-auto shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
           >
-            <span className="text-[11px] text-primary hover:underline inline-flex items-center font-medium mt-1">
-              Financial Breakdown <ArrowUpRight className="w-2.5 h-2.5 ml-0.5" />
+            <span className="text-[11px] text-primary hover:underline inline-flex items-center font-medium whitespace-nowrap">
+              Financial Breakdown <ArrowUpRight className="w-2.5 h-2.5 ml-0.5 shrink-0" />
             </span>
           </button>
         )}

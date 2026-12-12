@@ -13,6 +13,7 @@ import { CreateTripDialog } from "@/features/trips";
 
 import { getDashboardSummary } from "@/features/dashboard/queries";
 import {
+  getDashboardMobileSubGreeting,
   getDashboardSubGreeting,
   getTimeBasedGreeting,
   getUserFirstName,
@@ -32,6 +33,10 @@ export default async function DashboardPage() {
   const firstName = getUserFirstName(user);
   const greeting = getTimeBasedGreeting();
   const subGreeting = getDashboardSubGreeting(upcomingTrip, metrics.totalTrips);
+  const mobileSubGreeting = getDashboardMobileSubGreeting(
+    upcomingTrip,
+    metrics.totalTrips
+  );
 
   return (
     <div className="space-y-6 pb-10">
@@ -48,7 +53,8 @@ export default async function DashboardPage() {
             </span>
           </h1>
           <p className="font-sans text-xs sm:text-sm text-muted-foreground font-normal leading-relaxed max-w-2xl">
-            {subGreeting}
+            <span className="sm:hidden">{mobileSubGreeting}</span>
+            <span className="hidden sm:inline">{subGreeting}</span>
           </p>
         </div>
 

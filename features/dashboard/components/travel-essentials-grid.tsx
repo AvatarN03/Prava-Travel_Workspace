@@ -47,8 +47,8 @@ export function TravelEssentialsGrid() {
 
   return (
     <Card className="dashboard-card">
-      <CardHeader className="dashboard-card-header p-4 pb-3 flex flex-row items-center justify-between">
-        <div className="space-y-0.5">
+      <CardHeader className="dashboard-card-header p-4 pb-3 flex flex-row items-center justify-between gap-3">
+        <div className="space-y-0.5 min-w-0">
           <CardTitle className="dashboard-title">
             Travel Essentials
           </CardTitle>
@@ -59,9 +59,9 @@ export function TravelEssentialsGrid() {
 
         <Link
           href="/travel-essentials"
-          className="font-sans text-xs text-primary font-medium hover:underline inline-flex items-center"
+          className="font-sans text-xs text-primary font-medium hover:underline inline-flex items-center whitespace-nowrap shrink-0"
         >
-          Open all <ArrowUpRight className="w-3 h-3 ml-0.5" />
+          Open all <ArrowUpRight className="w-3 h-3 ml-0.5 shrink-0" />
         </Link>
       </CardHeader>
 

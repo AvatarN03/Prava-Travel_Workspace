@@ -49,43 +49,43 @@ export function DashboardMetrics({
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <Card className="dashboard-card">
+      <Card className="dashboard-card flex flex-col">
         <CardHeader className="p-4 pb-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2 min-h-8 sm:min-h-0">
             <span className="font-sans text-xs font-medium text-muted-foreground">Trips</span>
-            <Compass className="w-4 h-4 text-primary" />
+            <Compass className="w-4 h-4 text-primary shrink-0" />
           </div>
         </CardHeader>
-        <CardContent className="p-4 pt-1">
+        <CardContent className="p-4 pt-1 flex-1 flex flex-col justify-between">
           <div className="font-sans text-2xl font-semibold tabular-nums text-foreground">
             {metrics.totalTrips}
           </div>
-          <div className="flex items-center justify-between mt-1 font-sans text-[11px] text-muted-foreground">
+          <div className="mt-1 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 font-sans text-[11px] text-muted-foreground">
             <span className="tabular-nums">
               {metrics.activeTrips} active • {metrics.planningTrips} planning
             </span>
             <Link
               href="/trips"
-              className="text-primary hover:underline inline-flex items-center font-medium"
+              className="text-primary hover:underline inline-flex items-center font-medium whitespace-nowrap shrink-0"
             >
-              View all <ArrowUpRight className="w-2.5 h-2.5 ml-0.5" />
+              View all <ArrowUpRight className="w-2.5 h-2.5 ml-0.5 shrink-0" />
             </Link>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="dashboard-card">
+      <Card className="dashboard-card flex flex-col">
         <CardHeader className="p-4 pb-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2 min-h-8 sm:min-h-0">
             <span className="font-sans text-xs font-medium text-muted-foreground">Total Trip Budget</span>
-            <Wallet className="w-4 h-4 text-primary" />
+            <Wallet className="w-4 h-4 text-primary shrink-0" />
           </div>
         </CardHeader>
-        <CardContent className="p-4 pt-1">
+        <CardContent className="p-4 pt-1 flex-1 flex flex-col justify-between">
           <div className="font-sans text-2xl font-semibold tabular-nums text-foreground">
             {formattedBudget}
           </div>
-          <div className="mt-1 flex items-center justify-between font-sans text-[11px] text-muted-foreground">
+          <div className="mt-1 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 font-sans text-[11px] text-muted-foreground">
             <span className="tabular-nums">{formattedSpend} spent</span>
             <TravelFinancialsDialog
               metrics={{
@@ -101,14 +101,14 @@ export function DashboardMetrics({
         </CardContent>
       </Card>
 
-      <Card className="dashboard-card">
+      <Card className="dashboard-card flex flex-col">
         <CardHeader className="p-4 pb-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2 min-h-8 sm:min-h-0">
             <span className="font-sans text-xs font-medium text-muted-foreground">Scheduled Activities</span>
-            <Calendar className="w-4 h-4 text-primary" />
+            <Calendar className="w-4 h-4 text-primary shrink-0" />
           </div>
         </CardHeader>
-        <CardContent className="p-4 pt-1">
+        <CardContent className="p-4 pt-1 flex-1 flex flex-col justify-between">
           <div className="font-sans text-2xl font-semibold tabular-nums text-foreground">
             {metrics.totalItineraryCount}
           </div>
@@ -118,14 +118,14 @@ export function DashboardMetrics({
         </CardContent>
       </Card>
 
-      <Card className="dashboard-card">
+      <Card className="dashboard-card flex flex-col">
         <CardHeader className="p-4 pb-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2 min-h-8 sm:min-h-0">
             <span className="font-sans text-xs font-medium text-muted-foreground">Pending Tasks</span>
-            <CheckSquare className="w-4 h-4 text-primary" />
+            <CheckSquare className="w-4 h-4 text-primary shrink-0" />
           </div>
         </CardHeader>
-        <CardContent className="p-4 pt-1">
+        <CardContent className="p-4 pt-1 flex-1 flex flex-col justify-between">
           <div className="font-sans text-2xl font-semibold tabular-nums text-foreground">
             {metrics.pendingTasksCount}
           </div>

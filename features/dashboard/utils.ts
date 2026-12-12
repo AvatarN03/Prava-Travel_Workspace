@@ -72,3 +72,45 @@ export function getDashboardSubGreeting(
     totalTrips === 1 ? "trip" : "trips"
   } saved in your workspace.`;
 }
+
+/**
+ * Computes a concise dashboard subtitle for narrow mobile viewports.
+ * Omits lengthy historical context so the header stays compact on small screens.
+ */
+export function getDashboardMobileSubGreeting(
+  upcomingTrip: UpcomingTripDetails | null,
+  totalTrips: number
+): string {
+  if (!upcomingTrip) {
+    if (totalTrips > 0) {
+      return `Ready for your next journey? ${totalTrips} ${
+        totalTrips === 1 ? "trip" : "trips"
+      } saved.`;
+    }
+    return "Ready for your next journey? Plan your first trip!";
+  }
+
+  if (upcomingTrip.isOngoing) {
+    return "Your current journey is underway. Have a great trip!";
+  }
+
+  if (upcomingTrip.isPastTrip) {
+    return "Ready for what's next? Plan a new trip!";
+  }
+
+  if (upcomingTrip.countdownDays !== null) {
+    if (upcomingTrip.countdownDays > 0) {
+      return `Ready for your next journey? Starts in ${upcomingTrip.countdownDays} ${
+        upcomingTrip.countdownDays === 1 ? "day" : "days"
+      }.`;
+    }
+    if (upcomingTrip.countdownDays === 0) {
+      return "Ready for your next journey? Starting today!";
+    }
+    return "Ready for your next journey? Plan a new trip!";
+  }
+
+  return `Ready for your next journey? ${totalTrips} ${
+    totalTrips === 1 ? "trip" : "trips"
+  } saved.`;
+}
