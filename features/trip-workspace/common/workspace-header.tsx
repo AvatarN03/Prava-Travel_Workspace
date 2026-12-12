@@ -1,18 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import {
   AlertTriangle,
-  ArrowLeft,
   Calendar,
   ChevronDown,
   ChevronUp,
   Clock,
-  Compass,
   Copy,
   Globe,
   Loader2,
@@ -83,6 +80,8 @@ export function WorkspaceHeader({ trip }: WorkspaceHeaderProps) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const [isDescTruncated, setIsDescTruncated] = useState(false);
+  const descRef = useRef<HTMLParagraphElement | null>(null);
   const [isPublic, setIsPublic] = useState(Boolean(trip.isPublic));
   const [tripStatus, setTripStatus] = useState<TripStatus>(trip.status);
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
@@ -165,29 +164,20 @@ export function WorkspaceHeader({ trip }: WorkspaceHeaderProps) {
     const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()).getTime();
     const diffDays = Math.round((startMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
 
-    if (endDate) {
-      const endMidnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime();
-      if (todayMidnight >= startMidnight && todayMidnight <= endMidnight) {
-        return (
-          <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold tracking-wide uppercase text-white bg-emerald-600/90 border border-emerald-400/40 px-2 py-0.5 rounded-xs shadow-2xs backdrop-blur-xs">
-            <span className="relative flex h-1.5 w-1.5 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
-            </span>
-            Happening now
-          </span>
-        );
-      }
-    }
+    const isOngoing = endDate
+      ? todayMidnight >= startMidnight &&
+        todayMidnight <=
+          new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime()
+      : false;
 
-    if (diffDays === 0) {
+    if (isOngoing || diffDays === 0) {
       return (
-        <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold tracking-wide uppercase text-white bg-emerald-600/90 border border-emerald-400/40 px-2 py-0.5 rounded-xs shadow-2xs backdrop-blur-xs">
+        <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold tracking-wide uppercase text-white bg-primary/90 border border-sky-300/40 px-2 py-0.5 rounded-xs shadow-2xs backdrop-blur-xs">
           <span className="relative flex h-1.5 w-1.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-200 opacity-75" />
             <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
           </span>
-          Starts today
+          {isOngoing ? "Happening now" : "Starts today"}
         </span>
       );
     }
@@ -229,23 +219,30 @@ export function WorkspaceHeader({ trip }: WorkspaceHeaderProps) {
     return null;
   };
 
-  const isLongDescription = (trip.description?.length || 0) > 130 || (trip.description?.split("\n").length || 0) > 2;
+  useEffect(() => {
+    const el = descRef.current;
+    if (!el || isDescExpanded) return;
+
+    const checkTruncation = () => {
+      setIsDescTruncated(el.scrollHeight > el.clientHeight + 1);
+    };
+
+    const frameId = requestAnimationFrame(checkTruncation);
+    const observer = new ResizeObserver(checkTruncation);
+    observer.observe(el);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
+  }, [trip.description, isDescExpanded]);
+
+  const showDescToggle = isDescTruncated || isDescExpanded;
 
   return (
     <>
       <div className="space-y-3 pb-1">
-        {/* 1. Top Link: Back to Trips (Above the banner image) */}
-        <div className="flex items-center justify-between">
-          <Link
-            href="/trips"
-            className="inline-flex items-center font-sans text-xs font-medium text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-zinc-100 transition-colors group cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Trips</span>
-          </Link>
-        </div>
-
-        {/* 2. Cover Banner: Clean Destination & Title ONLY (No icons, no long descriptions) */}
+        {/* 1. Cover Banner: Clean Destination & Title ONLY (No icons, no long descriptions) */}
         <CoverImage
           tripId={trip.id}
           coverImageUrl={trip.coverImageUrl}
@@ -348,29 +345,19 @@ export function WorkspaceHeader({ trip }: WorkspaceHeaderProps) {
         )}
 
         {/* 3. Action Control Strip & Metadata Below the Banner */}
-        <div className="space-y-2 pt-0.5">
-          {/* Main Controls Row: Kept strictly in ONE single row across all screen sizes */}
-          <div className="flex items-center justify-between gap-2 w-full flex-nowrap">
-            {/* Left: Workspace Eyebrow */}
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Compass className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase truncate">
-                Trip Workspace
-              </span>
-            </div>
-
-            {/* Right: Actions Row (Public badge, Status, AI Assistant, Menu) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
-              {/* Public Community Trip Badge */}
-              {isPublic && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 font-sans text-[10px] sm:text-[11px] font-semibold tracking-wide border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-2xs h-7 sm:h-8 px-2 sm:px-2.5 rounded-xs shrink-0"
-                >
-                  <Globe className="w-3 h-3 text-emerald-500 shrink-0" />
-                  <span className="hidden xs:inline">Public</span>
-                </Badge>
-              )}
+        <div className="grid grid-cols-1 gap-2.5 pt-0.5 md:grid-cols-[minmax(0,42rem)_auto] md:items-start md:justify-between md:gap-x-6 md:gap-y-2">
+          {/* Controls Row: Above description on mobile, top-right alongside description on desktop */}
+          <div className="order-1 flex items-center justify-end gap-1.5 sm:gap-2 w-full flex-nowrap md:order-none md:col-start-2 md:row-start-1 md:w-auto md:justify-self-end">
+            {/* Public Community Trip Badge */}
+            {isPublic && (
+              <Badge
+                variant="outline"
+                className="gap-1 font-sans text-[10px] sm:text-[11px] font-semibold tracking-wide border-sky-200/90 bg-sky-50/80 text-sky-700 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300 shadow-2xs h-7 sm:h-8 px-2 sm:px-2.5 rounded-xs shrink-0"
+              >
+                <Globe className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span className="hidden xs:inline">Public</span>
+              </Badge>
+            )}
 
               {/* Status Select */}
               <Select
@@ -536,41 +523,40 @@ export function WorkspaceHeader({ trip }: WorkspaceHeaderProps) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
           </div>
 
-          {/* Sub-row: Date Range & Description with Show More/Less */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pt-1 border-t border-border/50 text-xs">
-            {/* Description (max 2 lines with Show more) */}
-            <div className="flex-1 min-w-0 pr-4">
-              {trip.description ? (
-                <div>
-                  <p className={`font-serif italic text-muted-foreground leading-relaxed ${!isDescExpanded ? "line-clamp-2" : ""}`}>
-                    {trip.description}
-                  </p>
-                  {isLongDescription && (
-                    <button
-                      type="button"
-                      onClick={() => setIsDescExpanded(!isDescExpanded)}
-                      className="text-[11px] text-primary hover:underline font-sans font-medium mt-0.5 cursor-pointer inline-flex items-center gap-0.5"
-                    >
-                      <span>{isDescExpanded ? "Show less" : "Show more"}</span>
-                      {isDescExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <span className="text-[11px] text-muted-foreground/60 italic">No trip description provided</span>
-              )}
-            </div>
+          {/* Description (max-width on desktop beside controls, below controls on mobile) */}
+          <div className="order-2 min-w-0 md:order-none md:col-start-1 md:row-start-1 md:row-span-2 md:max-w-2xl">
+            {trip.description ? (
+              <div>
+                <p
+                  ref={descRef}
+                  className={`font-serif italic text-sm sm:text-[15px] text-foreground/85 dark:text-zinc-300 leading-relaxed ${!isDescExpanded ? "line-clamp-2" : ""}`}
+                >
+                  {trip.description}
+                </p>
+                {showDescToggle && (
+                  <button
+                    type="button"
+                    onClick={() => setIsDescExpanded(!isDescExpanded)}
+                    className="text-xs text-primary hover:underline font-sans font-medium mt-1 cursor-pointer inline-flex items-center gap-0.5"
+                  >
+                    <span>{isDescExpanded ? "Show less" : "Show more"}</span>
+                    {isDescExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <span className="text-xs sm:text-sm text-muted-foreground/75 italic">No trip description provided</span>
+            )}
+          </div>
 
-            {/* Date Range on the right below the controls */}
-            <div className="shrink-0 self-start sm:self-auto">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground tabular-nums bg-muted/30 px-2 py-0.5 rounded-xs border border-border/50">
-                <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-                <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
-              </span>
-            </div>
+          {/* Date Range (below description on mobile, below controls on desktop) */}
+          <div className="order-3 shrink-0 self-start md:order-none md:col-start-2 md:row-start-2 md:justify-self-end">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground tabular-nums bg-muted/30 px-2 py-0.5 rounded-xs border border-border/50">
+              <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
+            </span>
           </div>
         </div>
       </div>

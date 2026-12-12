@@ -5,12 +5,7 @@ const Skeleton = ({ className }: { className: string }) => (
 export default function TripWorkspaceRootLoading() {
   return (
     <div className="mx-auto w-full max-w-7xl min-w-0 space-y-4">
-      <div className="flex items-center gap-2 py-1">
-        <Skeleton className="h-3.5 w-3.5" />
-        <Skeleton className="h-3.5 w-20" />
-      </div>
-
-      <section className="relative h-52 overflow-hidden rounded-md border border-border/80 bg-card-subtle sm:h-60">
+      <section className="relative h-40 overflow-hidden rounded-md border border-border/80 bg-card-subtle sm:h-48">
         <div className="absolute inset-0 bg-linear-to-br from-primary/15 via-transparent to-muted/30" />
         <div className="absolute inset-x-0 bottom-0 space-y-3 p-5 sm:p-6">
           <div className="flex gap-2"><Skeleton className="h-5 w-32 bg-black/25 dark:bg-black/35" /><Skeleton className="h-5 w-24 bg-black/25 dark:bg-black/35" /></div>
@@ -18,9 +13,17 @@ export default function TripWorkspaceRootLoading() {
         </div>
       </section>
 
-      <div className="flex items-center justify-between border-b border-border/60 pb-3">
-        <div className="flex items-center gap-2"><Skeleton className="h-7 w-28" /><Skeleton className="h-7 w-20" /></div>
-        <div className="flex gap-2"><Skeleton className="h-8 w-24" /><Skeleton className="h-8 w-8" /></div>
+      <div className="grid grid-cols-1 gap-2.5 pt-0.5 md:grid-cols-[minmax(0,42rem)_auto] md:items-start md:justify-between md:gap-x-6 md:gap-y-2">
+        <div className="order-1 flex items-center justify-end gap-2 md:order-none md:col-start-2 md:row-start-1 md:justify-self-end">
+          <Skeleton className="h-7 w-24" /><Skeleton className="h-8 w-24" /><Skeleton className="h-8 w-8" />
+        </div>
+        <div className="order-2 space-y-1.5 md:order-none md:col-start-1 md:row-start-1 md:row-span-2 md:max-w-2xl">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+        <div className="order-3 md:order-none md:col-start-2 md:row-start-2 md:justify-self-end">
+          <Skeleton className="h-6 w-36" />
+        </div>
       </div>
 
       <div className="md:hidden">

@@ -1,25 +1,11 @@
 export default function OverviewLoading() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-pulse">
-      {/* Editorial Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="h-3 w-24 bg-primary/30 rounded-xs" />
-            <div className="h-4 w-28 bg-primary/20 rounded-full" />
-          </div>
-          <div className="h-8 w-48 sm:w-64 bg-muted/80 rounded-sm" />
-          <div className="space-y-1 pt-0.5">
-            <div className="h-3.5 w-full max-w-xl bg-muted/60 rounded-xs" />
-            <div className="h-3.5 w-3/4 max-w-md bg-muted/50 rounded-xs sm:hidden" />
-          </div>
-        </div>
-
-        {/* Header Right: Destination, Date & Sync Action */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="h-7 w-24 sm:w-28 bg-card-subtle border border-border/80 rounded-sm" />
-          <div className="h-7 w-28 sm:w-32 bg-card-subtle border border-border/80 rounded-sm" />
-          <div className="h-7 w-28 sm:w-32 bg-card border border-primary/30 rounded-sm" />
+      {/* Compact Overview Header */}
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/80">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="h-3 w-24 bg-primary/30 rounded-xs" />
+          <div className="h-4 w-28 bg-foreground/15 rounded-sm" />
         </div>
       </div>
 
@@ -51,16 +37,21 @@ export default function OverviewLoading() {
               <div className="h-4 w-36 bg-muted/80 rounded-xs" />
               <div className="h-3 w-20 bg-primary/30 rounded-xs" />
             </div>
-            <div className="space-y-3">
+            <div className="relative pl-6 space-y-2.5 pt-0.5">
+              <div className="absolute left-[7px] top-4 bottom-4 w-px bg-border/60" />
               {Array.from({ length: 3 }).map((_, j) => (
-                <div key={j} className="flex items-start gap-3">
-                  <div className="h-3.5 w-10 bg-muted/50 rounded-xs shrink-0 pt-0.5" />
-                  <div className="border-l-2 border-primary/40 pl-3 flex-1 min-w-0 space-y-1.5">
-                    <div className="h-4 w-40 sm:w-52 bg-muted/80 rounded-xs" />
-                    <div className="flex items-center gap-2">
-                      <div className="h-3.5 w-14 bg-muted/40 rounded-xs" />
-                      <div className="h-3.5 w-20 bg-muted/40 rounded-xs" />
+                <div key={j} className="relative">
+                  <div className="absolute -left-6 top-3.5 h-3.5 w-3.5 rounded-full border-2 border-primary/40 bg-card" />
+                  <div className="rounded-sm border border-border/60 bg-card-subtle/60 px-3.5 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-11 bg-primary/20 rounded-xs" />
+                        <div className="h-3 w-12 bg-muted/50 rounded-xs" />
+                      </div>
+                      <div className="h-4 w-14 bg-muted/40 rounded-xs" />
                     </div>
+                    <div className="h-4 w-44 sm:w-56 bg-muted/80 rounded-xs" />
+                    <div className="h-3 w-28 bg-muted/40 rounded-xs" />
                   </div>
                 </div>
               ))}
@@ -77,7 +68,7 @@ export default function OverviewLoading() {
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
               <div className="h-4 w-28 bg-muted/80 rounded-xs" />
-              <div className="h-3.5 w-20 bg-emerald-500/20 rounded-xs" />
+              <div className="h-3.5 w-20 bg-primary/20 rounded-xs" />
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
@@ -161,7 +152,7 @@ export default function OverviewLoading() {
             </div>
           </div>
           <div className="pt-3 border-t border-border/60 flex items-center justify-between">
-            <div className="h-3 w-28 bg-emerald-500/30 rounded-xs" />
+            <div className="h-3 w-28 bg-primary/25 rounded-xs" />
             <div className="h-3 w-20 bg-muted/50 rounded-xs" />
           </div>
         </div>

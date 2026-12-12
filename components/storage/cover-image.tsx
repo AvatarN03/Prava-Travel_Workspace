@@ -71,7 +71,7 @@ export function CoverImage({
         className={`relative w-full overflow-hidden rounded-md border border-border/80 bg-muted/40 shadow-xs ${className}`}
       >
         {coverUrl ? (
-          <div className="relative h-56 sm:h-64 w-full">
+          <div className="relative h-40 sm:h-48 w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={coverUrl}
@@ -89,7 +89,7 @@ export function CoverImage({
             )}
           </div>
         ) : (
-          <div className="relative min-h-40 sm:min-h-47.5 w-full bg-linear-to-br from-slate-900 via-sky-950 to-slate-950 flex flex-col justify-end p-4 sm:p-6 text-white border-b border-border/40">
+          <div className="relative min-h-32 sm:min-h-40 w-full bg-linear-to-br from-slate-900 via-sky-950 to-slate-950 flex flex-col justify-end p-4 sm:p-6 text-white border-b border-border/40">
             {children || (
               <div className="space-y-1">
                 {destination && (
