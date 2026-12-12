@@ -23,7 +23,6 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -158,6 +157,33 @@ export function TripList({ initialTrips, tripUsage }: TripListProps) {
     });
   }, [trips, searchQuery, statusFilter, sortOption]);
 
+  const statusMetrics = [
+    {
+      label: "Active Trips",
+      count: activeCount,
+      subtitle: "In progress",
+      hideSubtitleOnMobile: true,
+      icon: Clock,
+      badgeClass: "bg-primary/10 text-primary dark:text-sky-400",
+    },
+    {
+      label: "Planning",
+      count: planningCount,
+      subtitle: "Upcoming drafts",
+      hideSubtitleOnMobile: true,
+      icon: Calendar,
+      badgeClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+    },
+    {
+      label: "Completed",
+      count: completedCount,
+      subtitle: `${archivedCount} archived`,
+      hideSubtitleOnMobile: false,
+      icon: CheckCircle2,
+      badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    },
+  ];
+
   const statusOptions = [
     { label: "All", value: "ALL", count: totalCount },
     { label: "Active", value: "ACTIVE", count: activeCount },
@@ -222,73 +248,69 @@ export function TripList({ initialTrips, tripUsage }: TripListProps) {
 
       {/* Top Metrics & Tier Meter Strip */}
       {totalCount > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-          {/* Active Trips Metric */}
-          <Card className="rounded-sm border border-border/80 dark:border-border bg-card dark:bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-xs font-medium text-muted-foreground dark:text-muted-foreground">Active Trips</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                <Clock className="h-4 w-4" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3.5">
+          {statusMetrics.map(({ label, count, subtitle, hideSubtitleOnMobile, icon: Icon, badgeClass }) => (
+            <Card
+              key={label}
+              className="rounded-sm border border-border/80 dark:border-border bg-card dark:bg-card py-2 px-2.5 sm:p-3.5 shadow-2xs"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="font-sans text-[11px] sm:text-xs font-medium text-muted-foreground dark:text-muted-foreground truncate">
+                  {label}
+                </span>
+                <div className={`flex h-5 w-5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-sm ${badgeClass}`}>
+                  <Icon className="h-3 w-3 sm:h-4 sm:w-4" />
+                </div>
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-light tracking-tight text-foreground dark:text-zinc-50 tabular-nums">{activeCount}</span>
-              <span className="text-[11px] text-muted-foreground dark:text-muted-foreground">In progress</span>
-            </div>
-          </Card>
-
-          {/* Planning Metric */}
-          <Card className="rounded-sm border border-border/80 dark:border-border bg-card dark:bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-xs font-medium text-muted-foreground dark:text-muted-foreground">Planning</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                <Calendar className="h-4 w-4" />
+              <div className="mt-1 sm:mt-2 flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+                <span className="font-mono text-lg sm:text-2xl leading-none sm:leading-tight font-light tracking-tight text-foreground dark:text-zinc-50 tabular-nums">
+                  {count}
+                </span>
+                <span
+                  className={`text-[10px] sm:text-[11px] text-muted-foreground dark:text-muted-foreground tabular-nums truncate ${
+                    hideSubtitleOnMobile ? "hidden sm:inline" : ""
+                  }`}
+                >
+                  {subtitle}
+                </span>
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-light tracking-tight text-foreground dark:text-zinc-50 tabular-nums">{planningCount}</span>
-              <span className="text-[11px] text-muted-foreground dark:text-muted-foreground">Upcoming drafts</span>
-            </div>
-          </Card>
-
-          {/* Completed Metric */}
-          <Card className="rounded-sm border border-border/80 dark:border-border bg-card dark:bg-card p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-xs font-medium text-muted-foreground dark:text-muted-foreground">Completed</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                <CheckCircle2 className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-light tracking-tight text-foreground dark:text-zinc-50 tabular-nums">{completedCount}</span>
-              <span className="text-[11px] text-muted-foreground dark:text-muted-foreground">Past journeys</span>
-            </div>
-          </Card>
+            </Card>
+          ))}
 
           {/* Workspace Tier & Quota Meter */}
-          <Card className="rounded-sm border border-border/80 dark:border-border bg-card dark:bg-card p-3.5 shadow-2xs flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-primary" /> Workspace Slots
+          <Card className="rounded-sm border border-border/80 dark:border-border bg-card dark:bg-card py-2 px-2.5 sm:p-3.5 shadow-2xs flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground dark:text-muted-foreground flex items-center gap-1 sm:gap-1.5 min-w-0">
+                <Layers className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary shrink-0" />
+                <span className="truncate">
+                  <span className="sm:hidden">Trip Slots</span>
+                  <span className="hidden sm:inline">Workspace Slots</span>
+                </span>
               </span>
               {!tripUsage?.isPro && (
                 <button
                   type="button"
                   onClick={() => setIsUpgradeOpen(true)}
-                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-0.5 sm:gap-1 text-[10px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
                 >
                   <Sparkles className="h-2.5 w-2.5" /> Upgrade
                 </button>
               )}
             </div>
-            <div className="mt-2">
+            <div className="mt-1 sm:mt-2">
               <div className="flex items-baseline justify-between text-xs">
-                <span className="font-bold text-foreground dark:text-foreground">
-                  {usageCount} <span className="text-[11px] font-normal text-muted-foreground dark:text-muted-foreground">/ {maxTrips} trips</span>
+                <span className="font-bold text-foreground dark:text-foreground tabular-nums">
+                  {usageCount}{" "}
+                  <span className="text-[10px] sm:text-[11px] font-normal text-muted-foreground dark:text-muted-foreground">
+                    / {maxTrips}
+                    <span className="hidden sm:inline"> trips</span>
+                  </span>
                 </span>
-                <span className="text-[11px] font-medium text-muted-foreground dark:text-muted-foreground">{usagePercentage}%</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-muted-foreground dark:text-muted-foreground tabular-nums">
+                  {usagePercentage}%
+                </span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full rounded-full bg-muted dark:bg-card-subtle overflow-hidden">
+              <div className="mt-1 sm:mt-1.5 h-1.5 w-full rounded-full bg-muted dark:bg-card-subtle overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${usagePercentage >= 90
                       ? "bg-destructive"

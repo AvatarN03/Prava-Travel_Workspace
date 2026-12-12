@@ -17,7 +17,6 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
-  WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -165,14 +164,14 @@ export function TripTableView({ trips }: TripTableViewProps) {
                             <button
                               type="button"
                               onClick={() => setSelectedOfflineTripId(trip.id)}
-                              className="font-semibold text-foreground dark:text-foreground hover:text-primary transition-colors truncate block text-sm text-left cursor-pointer"
+                              className="font-semibold text-foreground dark:text-foreground hover:text-primary transition-colors line-clamp-2 text-sm text-left cursor-pointer"
                             >
                               {trip.title}
                             </button>
                           ) : (
                             <Link
                               href={`/trips/${trip.id}`}
-                              className="font-semibold text-foreground dark:text-foreground hover:text-primary transition-colors truncate block text-sm"
+                              className="font-semibold text-foreground dark:text-foreground hover:text-primary transition-colors line-clamp-2 text-sm"
                             >
                               {trip.title}
                             </Link>

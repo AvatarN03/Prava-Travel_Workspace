@@ -114,29 +114,20 @@ export function TripCard({ trip }: TripCardProps) {
     const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()).getTime();
     const diffDays = Math.round((startMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
 
-    if (endDate) {
-      const endMidnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime();
-      if (todayMidnight >= startMidnight && todayMidnight <= endMidnight) {
-        return (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50/95 dark:bg-emerald-950/90 border border-emerald-200/90 dark:border-emerald-800/80 px-2 py-0.5 rounded-xs shadow-2xs backdrop-blur-xs">
-            <span className="relative flex h-1.5 w-1.5 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
-            </span>
-            Happening now
-          </span>
-        );
-      }
-    }
+    const isOngoing = endDate
+      ? todayMidnight >= startMidnight &&
+        todayMidnight <=
+          new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime()
+      : false;
 
-    if (diffDays === 0) {
+    if (isOngoing || diffDays === 0) {
       return (
-        <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50/95 dark:bg-emerald-950/90 border border-emerald-200/90 dark:border-emerald-800/80 px-2 py-0.5 rounded-xs shadow-2xs backdrop-blur-xs">
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-blue-700 dark:text-sky-200 bg-white/95 dark:bg-slate-950/90 border border-blue-200/90 dark:border-sky-500/40 px-2 py-0.5 rounded-xs shadow-2xs backdrop-blur-xs">
           <span className="relative flex h-1.5 w-1.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
           </span>
-          Starts today
+          {isOngoing ? "Happening now" : "Starts today"}
         </span>
       );
     }
@@ -256,7 +247,7 @@ export function TripCard({ trip }: TripCardProps) {
                       <span className="truncate font-medium">{trip.destination}</span>
                     </div>
                   )}
-                  <CardTitle className="text-base font-semibold leading-snug tracking-tight line-clamp-1 pt-0.5 text-foreground dark:text-foreground">
+                  <CardTitle className="text-base font-semibold leading-snug tracking-tight line-clamp-2 pt-0.5 text-foreground dark:text-foreground">
                     {!isOnline ? (
                       <button
                         type="button"
@@ -280,7 +271,7 @@ export function TripCard({ trip }: TripCardProps) {
                   {trip.isPublic && (
                     <Badge
                       variant="outline"
-                      className="border-emerald-200/90 bg-emerald-50/80 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 text-[10px] font-medium gap-1 px-2 py-0.5 shadow-2xs"
+                      className="border-sky-200/90 bg-sky-50/80 text-sky-700 dark:border-sky-800/70 dark:bg-sky-950/50 dark:text-sky-300 text-[10px] font-medium gap-1 px-2 py-0.5 shadow-2xs"
                     >
                       <Globe className="h-2.5 w-2.5" />
                       Public
@@ -393,7 +384,7 @@ export function TripCard({ trip }: TripCardProps) {
                 )}
 
                 {spend > 0 && (
-                  <span className="inline-flex items-center gap-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold px-2 py-0.5 rounded-xs border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-0.5 bg-primary/10 text-primary dark:text-sky-300 font-semibold px-2 py-0.5 rounded-xs border border-primary/20">
                     <DollarSign className="h-3 w-3" />
                     {spend.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                   </span>

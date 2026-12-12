@@ -12,17 +12,17 @@ export default function TripsLoading() {
       </div>
 
       {/* Top Metrics Strip (4 cards) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3.5">
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-sm border border-border/80 bg-card p-3.5 space-y-2 shadow-2xs"
+            className="rounded-sm border border-border/80 bg-card py-2 px-2.5 sm:p-3.5 space-y-1 sm:space-y-2 shadow-2xs"
           >
             <div className="flex items-center justify-between">
-              <div className="h-3 w-20 bg-muted/60 rounded-xs" />
-              <div className="h-6 w-6 rounded-sm bg-muted/40" />
+              <div className="h-3 w-16 sm:w-20 bg-muted/60 rounded-xs" />
+              <div className="h-5 w-5 sm:h-7 sm:w-7 rounded-sm bg-muted/40" />
             </div>
-            <div className="h-7 w-16 bg-muted/80 rounded-sm" />
+            <div className="h-5 sm:h-7 w-14 sm:w-16 bg-muted/80 rounded-sm" />
           </div>
         ))}
       </div>
