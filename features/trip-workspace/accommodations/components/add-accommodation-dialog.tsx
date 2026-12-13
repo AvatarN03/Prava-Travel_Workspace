@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -20,15 +21,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { parseDateInput, toDateInputString } from "@/lib/utils";
+import { getCurrencyConfig } from "@/lib/utils/currency";
 import { createAccommodation } from "../actions";
 
 interface AddAccommodationDialogProps {
   tripId: string;
+  defaultCurrency?: string;
   trigger?: React.ReactNode;
 }
 
 export function AddAccommodationDialog({
   tripId,
+  defaultCurrency = "INR",
   trigger,
 }: AddAccommodationDialogProps) {
   const router = useRouter();
@@ -44,7 +49,7 @@ export function AddAccommodationDialog({
     confirmationCode: "",
     contactPhone: "",
     cost: "",
-    currency: "USD",
+    currency: defaultCurrency || "INR",
     notes: "",
   });
 
@@ -60,7 +65,7 @@ export function AddAccommodationDialog({
       confirmationCode: "",
       contactPhone: "",
       cost: "",
-      currency: "INR",
+      currency: defaultCurrency || "INR",
       notes: "",
     });
     setError(null);
@@ -156,7 +161,9 @@ export function AddAccommodationDialog({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="acc-cost">Total Cost ($)</Label>
+                <Label htmlFor="acc-cost">
+                  Total Cost ({getCurrencyConfig(formData.currency).symbol.trim()})
+                </Label>
                 <Input
                   id="acc-cost"
                   type="number"
@@ -173,22 +180,28 @@ export function AddAccommodationDialog({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="acc-checkin">Check-in Date</Label>
-                <Input
+                <DatePicker
                   id="acc-checkin"
-                  type="date"
-                  value={formData.checkIn}
-                  onChange={(e) => setFormData({ ...formData, checkIn: e.target.value })}
+                  date={parseDateInput(formData.checkIn)}
+                  onDateChange={(d) =>
+                    setFormData({ ...formData, checkIn: toDateInputString(d) })
+                  }
+                  placeholder="Select check-in"
                   disabled={isPending}
+                  maxDate={parseDateInput(formData.checkOut)}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="acc-checkout">Check-out Date</Label>
-                <Input
+                <DatePicker
                   id="acc-checkout"
-                  type="date"
-                  value={formData.checkOut}
-                  onChange={(e) => setFormData({ ...formData, checkOut: e.target.value })}
+                  date={parseDateInput(formData.checkOut)}
+                  onDateChange={(d) =>
+                    setFormData({ ...formData, checkOut: toDateInputString(d) })
+                  }
+                  placeholder="Select check-out"
                   disabled={isPending}
+                  minDate={parseDateInput(formData.checkIn)}
                 />
               </div>
             </div>

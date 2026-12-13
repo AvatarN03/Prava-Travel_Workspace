@@ -9,6 +9,32 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Parses a "YYYY-MM-DD" date input string at local noon to avoid UTC midnight day shifts.
+ */
+export function parseDateInput(value?: string | null): Date | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
+  if (match) {
+    const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const parsed = new Date(trimmed);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Formats a Date into a local "YYYY-MM-DD" string (or "" when null).
+ */
+export function toDateInputString(date: Date | null): string {
+  if (!date || isNaN(date.getTime())) return "";
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
  * Format a start and end date into a clean, human-readable date range string.
  * Example: "Oct 14 – Oct 21, 2026" or "Starts Oct 14, 2026".
  */

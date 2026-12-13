@@ -5,12 +5,10 @@ import { useRouter } from "next/navigation";
 
 import {
   Copy,
-  DollarSign,
   ExternalLink,
   KeyRound,
   Loader2,
   MapPin,
-  Moon,
   MoreHorizontal,
   Pencil,
   Phone,
@@ -19,7 +17,6 @@ import {
 import { toast } from "sonner";
 
 import { ConfirmDeleteDialog } from "@/components/app-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,19 +27,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EditAccommodationDialog } from "./edit-accommodation-dialog";
 
+import { getCurrencyConfig } from "@/lib/utils/currency";
 import { deleteAccommodation } from "../actions";
 
 import type { Accommodation } from "@prisma/client";
 
 interface AccommodationCardProps {
   item: Accommodation;
+  userCurrency?: string;
 }
 
-export function AccommodationCard({ item }: AccommodationCardProps) {
+export function AccommodationCard({
+  item,
+  userCurrency = "INR",
+}: AccommodationCardProps) {
   const router = useRouter();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, startDelete] = useTransition();
+
+  const { symbol: currencySymbol, locale: currencyLocale } = getCurrencyConfig(
+    item.currency || userCurrency
+  );
 
   const handleDelete = () => {
     startDelete(async () => {
@@ -73,14 +79,6 @@ export function AccommodationCard({ item }: AccommodationCardProps) {
     });
   };
 
-  // Calculate nights
-  const nightsCount = (() => {
-    if (!item.checkIn || !item.checkOut) return null;
-    const diff = new Date(item.checkOut).getTime() - new Date(item.checkIn).getTime();
-    const days = Math.round(diff / (1000 * 60 * 60 * 24));
-    return days > 0 ? days : 1;
-  })();
-
   const mapsUrl = item.address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
         `${item.name}, ${item.address}`
@@ -89,99 +87,94 @@ export function AccommodationCard({ item }: AccommodationCardProps) {
 
   return (
     <>
-      <div className="group relative flex flex-col justify-between p-4 sm:p-5 rounded-sm border border-border bg-card hover:border-primary/50 hover:shadow-xs transition-all duration-200 space-y-4">
+      <div className="group relative flex flex-col justify-between p-4 sm:p-5 rounded-sm border border-border bg-card hover:border-primary/50 hover:shadow-xs transition-all duration-200 space-y-3.5">
         <div className="space-y-3">
-          {/* Header Row: Type Badge, Nights Pill & Actions */}
+          {/* Header Row: Title & Location on Left, Price & Actions Menu on Right */}
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1 min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge
-                  variant="outline"
-                  className="text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 font-semibold px-2 py-0.5 rounded-xs"
-                >
-                  {item.type || "Hotel"}
-                </Badge>
-
-                {nightsCount && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-xs tabular-nums">
-                    <Moon className="w-3 h-3 text-primary" />
-                    {nightsCount} night{nightsCount === 1 ? "" : "s"}
-                  </span>
-                )}
-
-                {item.cost !== null && item.cost > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-xs border border-emerald-500/20 tabular-nums">
-                    <DollarSign className="w-3 h-3" />
-                    {item.cost.toFixed(2)} {item.currency}
-                  </span>
-                )}
-              </div>
-
-              <h4 className="text-base font-bold text-foreground leading-snug pt-0.5">
+              <h4 className="text-sm sm:text-base font-bold text-foreground leading-snug">
                 {item.name}
               </h4>
+
+              {item.address && (
+                <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                  <MapPin className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                  <span className="line-clamp-2">{item.address}</span>
+                </p>
+              )}
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
-                  disabled={isDeleting}
-                >
-                  {isDeleting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <MoreHorizontal className="h-4 w-4" />
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-card border-border">
-                <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="cursor-pointer">
-                  <Pencil className="h-3.5 w-3.5 mr-2" />
-                  Edit Stay
-                </DropdownMenuItem>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {item.cost !== null && item.cost > 0 && (
+                <span className="inline-flex items-center text-[11px] sm:text-xs font-mono font-semibold text-primary dark:text-sky-300 bg-primary/10 px-2 py-0.5 rounded-xs border border-primary/20 tabular-nums">
+                  {currencySymbol}
+                  {item.cost.toLocaleString(currencyLocale, {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              )}
 
-                {item.confirmationCode && (
-                  <DropdownMenuItem onClick={handleCopyCode} className="cursor-pointer">
-                    <Copy className="h-3.5 w-3.5 mr-2" />
-                    Copy Confirmation Code
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <MoreHorizontal className="h-4 w-4" />
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-card border-border">
+                  <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="cursor-pointer">
+                    <Pencil className="h-3.5 w-3.5 mr-2" />
+                    Edit Stay
                   </DropdownMenuItem>
-                )}
 
-                <DropdownMenuSeparator />
+                  {item.confirmationCode && (
+                    <DropdownMenuItem onClick={handleCopyCode} className="cursor-pointer">
+                      <Copy className="h-3.5 w-3.5 mr-2" />
+                      Copy Confirmation Code
+                    </DropdownMenuItem>
+                  )}
 
-                <DropdownMenuItem
-                  onClick={() => setIsDeleteOpen(true)}
-                  className="text-destructive focus:text-destructive cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5 mr-2" />
-                  Delete Stay
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuItem
+                    onClick={() => setIsDeleteOpen(true)}
+                    className="text-destructive focus:text-destructive cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 mr-2" />
+                    Delete Stay
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
-          {/* Address */}
-          {item.address && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="truncate">{item.address}</span>
-            </p>
-          )}
-
-          {/* Dates Strip */}
+          {/* Check-in & Check-out Grid */}
           {(item.checkIn || item.checkOut) && (
-            <div className="flex items-center gap-4 text-xs text-muted-foreground p-2.5 rounded-sm bg-muted/40 border border-border/60 font-mono">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-sans font-semibold">In:</span>
-                <span className="font-semibold text-foreground">{formatDate(item.checkIn) || "Unset"}</span>
+            <div className="grid grid-cols-2 gap-3 p-2.5 sm:px-3 rounded-sm bg-muted/40 dark:bg-card-subtle/70 border border-border/60">
+              <div className="space-y-0.5 min-w-0">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground/80 font-sans font-semibold block">
+                  Check-in
+                </span>
+                <span className="text-xs font-mono font-semibold text-foreground tabular-nums block truncate">
+                  {formatDate(item.checkIn) || "Unset"}
+                </span>
               </div>
-              <span className="text-muted-foreground/40">•</span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-sans font-semibold">Out:</span>
-                <span className="font-semibold text-foreground">{formatDate(item.checkOut) || "Unset"}</span>
+              <div className="space-y-0.5 min-w-0 border-l border-border/60 pl-3">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground/80 font-sans font-semibold block">
+                  Check-out
+                </span>
+                <span className="text-xs font-mono font-semibold text-foreground tabular-nums block truncate">
+                  {formatDate(item.checkOut) || "Unset"}
+                </span>
               </div>
             </div>
           )}
@@ -200,7 +193,7 @@ export function AccommodationCard({ item }: AccommodationCardProps) {
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer shrink-0"
               >
                 <Copy className="w-3 h-3" /> Copy
               </button>
@@ -216,29 +209,31 @@ export function AccommodationCard({ item }: AccommodationCardProps) {
         </div>
 
         {/* Quick Action Links Footer */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/60 text-xs">
-          {item.contactPhone && (
-            <a
-              href={`tel:${item.contactPhone}`}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-background hover:bg-muted text-foreground transition-colors font-medium text-[11px]"
-            >
-              <Phone className="w-3 h-3 text-primary" />
-              Call Stay
-            </a>
-          )}
+        {(item.contactPhone || mapsUrl) && (
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/60 text-xs">
+            {item.contactPhone && (
+              <a
+                href={`tel:${item.contactPhone}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-background hover:bg-muted text-foreground transition-colors font-medium text-[11px]"
+              >
+                <Phone className="w-3 h-3 text-primary" />
+                Call Stay
+              </a>
+            )}
 
-          {mapsUrl && (
-            <a
-              href={mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-background hover:bg-muted text-foreground transition-colors font-medium text-[11px]"
-            >
-              <ExternalLink className="w-3 h-3 text-primary" />
-              Open in Maps
-            </a>
-          )}
-        </div>
+            {mapsUrl && (
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-background hover:bg-muted text-foreground transition-colors font-medium text-[11px]"
+              >
+                <ExternalLink className="w-3 h-3 text-primary" />
+                Open in Maps
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
       <EditAccommodationDialog

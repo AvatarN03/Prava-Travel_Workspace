@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { AccommodationList } from "@/features/trip-workspace";
 
+import { fetchFxRates } from "@/features/travel-essentials";
 import { verifyTripOwnership } from "@/features/trip-workspace/common/auth-check";
 import { db } from "@/lib/db";
 import { fromMinorUnits } from "@/lib/money";
@@ -19,7 +20,7 @@ export const metadata = {
 
 export default async function AccommodationsPage({ params }: AccommodationsPageProps) {
   const { tripId } = await params;
-  const { authorized, trip, isOwner } = await verifyTripOwnership(tripId);
+  const { authorized, trip, user, isOwner } = await verifyTripOwnership(tripId);
 
   if (!authorized || !trip) {
     notFound();
@@ -46,21 +47,35 @@ export default async function AccommodationsPage({ params }: AccommodationsPageP
     );
   }
 
-  const items = await db.accommodation.findMany({
-    where: { tripId },
-    orderBy: [{ checkIn: "asc" }, { createdAt: "asc" }],
-  });
+  const [profileRes, items] = await Promise.all([
+    user
+      ? db.profile.findUnique({
+          where: { id: user.id },
+          select: { defaultCurrency: true },
+        })
+      : Promise.resolve(null),
+    db.accommodation.findMany({
+      where: { tripId },
+      orderBy: [{ checkIn: "asc" }, { createdAt: "asc" }],
+    }),
+  ]);
+
+  const userCurrency = profileRes?.defaultCurrency || "INR";
 
   const itemsWithMajorCosts = items.map((item) => ({
     ...item,
     cost: fromMinorUnits(item.cost),
   }));
 
+  const fxRatesData = await fetchFxRates(userCurrency);
+
   return (
     <div className="space-y-4">
       <AccommodationList
         tripId={trip.id}
         items={itemsWithMajorCosts}
+        userCurrency={userCurrency}
+        fxRates={fxRatesData?.rates || {}}
         destination={trip.destination}
         tripTitle={trip.title}
       />

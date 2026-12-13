@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 export interface DatePickerProps {
+  id?: string;
   date?: Date | null;
   onDateChange?: (date: Date | null) => void;
   placeholder?: string;
@@ -22,6 +23,7 @@ export interface DatePickerProps {
 }
 
 export function DatePicker({
+  id,
   date,
   onDateChange,
   placeholder = "Pick a date",
@@ -58,6 +60,7 @@ export function DatePicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="outline"
           disabled={disabled}

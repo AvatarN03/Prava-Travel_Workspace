@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { parseDateInput, toDateInputString } from "@/lib/utils";
+import { getCurrencyConfig } from "@/lib/utils/currency";
 import { updateAccommodation } from "../actions";
 
 import type { Accommodation } from "@prisma/client";
@@ -153,7 +156,9 @@ export function EditAccommodationDialog({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="edit-acc-cost">Total Cost ($)</Label>
+                <Label htmlFor="edit-acc-cost">
+                  Total Cost ({getCurrencyConfig(formData.currency).symbol.trim()})
+                </Label>
                 <Input
                   id="edit-acc-cost"
                   type="number"
@@ -169,22 +174,28 @@ export function EditAccommodationDialog({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="edit-acc-checkin">Check-in Date</Label>
-                <Input
+                <DatePicker
                   id="edit-acc-checkin"
-                  type="date"
-                  value={formData.checkIn}
-                  onChange={(e) => setFormData({ ...formData, checkIn: e.target.value })}
+                  date={parseDateInput(formData.checkIn)}
+                  onDateChange={(d) =>
+                    setFormData({ ...formData, checkIn: toDateInputString(d) })
+                  }
+                  placeholder="Select check-in"
                   disabled={isPending}
+                  maxDate={parseDateInput(formData.checkOut)}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="edit-acc-checkout">Check-out Date</Label>
-                <Input
+                <DatePicker
                   id="edit-acc-checkout"
-                  type="date"
-                  value={formData.checkOut}
-                  onChange={(e) => setFormData({ ...formData, checkOut: e.target.value })}
+                  date={parseDateInput(formData.checkOut)}
+                  onDateChange={(d) =>
+                    setFormData({ ...formData, checkOut: toDateInputString(d) })
+                  }
+                  placeholder="Select check-out"
                   disabled={isPending}
+                  minDate={parseDateInput(formData.checkIn)}
                 />
               </div>
             </div>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { parseDateInput, toDateInputString } from "@/lib/utils";
 import { updateChecklistItem } from "../actions";
 
 import type { ChecklistItem } from "@prisma/client";
@@ -145,11 +147,13 @@ export function EditTaskDialog({ item, open, onOpenChange }: EditTaskDialogProps
 
               <div className="space-y-1">
                 <Label htmlFor="edit-task-due">Due Date</Label>
-                <Input
+                <DatePicker
                   id="edit-task-due"
-                  type="date"
-                  value={formData.dueDate}
-                  onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                  date={parseDateInput(formData.dueDate)}
+                  onDateChange={(d) =>
+                    setFormData({ ...formData, dueDate: toDateInputString(d) })
+                  }
+                  placeholder="Select due date"
                   disabled={isPending}
                 />
               </div>
