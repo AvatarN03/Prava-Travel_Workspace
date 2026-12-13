@@ -1,24 +1,17 @@
 export default function ItineraryLoading() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-pulse">
-      {/* Editorial Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="h-3 w-24 bg-primary/30 rounded-xs" />
-            <div className="h-4 w-28 bg-primary/20 rounded-full" />
-          </div>
-          <div className="h-8 w-48 sm:w-56 bg-muted/80 rounded-sm" />
-          <div className="space-y-1 pt-0.5">
-            <div className="h-3.5 w-full max-w-xl bg-muted/60 rounded-xs" />
-            <div className="h-3.5 w-3/4 max-w-md bg-muted/50 rounded-xs sm:hidden" />
-          </div>
+      {/* Compact Itinerary Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/80">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="h-3 w-24 bg-primary/30 rounded-xs" />
+          <div className="h-4 w-28 bg-foreground/15 rounded-sm" />
         </div>
 
-        {/* Action Triggers (Responsive on Mobile) */}
-        <div className="flex items-center gap-2 sm:gap-2.5 self-start sm:self-auto shrink-0">
-          {/* Est. Cost (Desktop only) */}
-          <div className="hidden sm:inline-flex h-8 w-28 bg-card-subtle border border-border/80 rounded-sm" />
+        {/* Action Triggers (Right-aligned on mobile with Est. Cost kept visible) */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 w-full sm:w-auto shrink-0">
+          {/* Est. Cost */}
+          <div className="inline-flex h-8 w-24 sm:w-28 bg-card-subtle border border-border/80 rounded-sm" />
           {/* Calendar Sync (Icon-only on Mobile, full width on Desktop) */}
           <div className="h-8 w-8 sm:w-32 bg-card border border-border rounded-sm" />
           {/* Add Activity Button */}
@@ -64,25 +57,21 @@ export default function ItineraryLoading() {
               </div>
 
               {/* Card Body */}
-              <div className="flex-1 rounded-sm border border-border/80 bg-card p-3.5 sm:p-4 space-y-2.5 shadow-2xs min-w-0">
+              <div className="flex-1 rounded-sm border border-border/80 bg-card p-3.5 sm:p-4 space-y-2 shadow-2xs min-w-0">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <div className="h-4 w-16 rounded-xs bg-muted/60" />
-                      <div className="h-4 w-14 rounded-xs bg-muted/50" />
-                      <div className="h-4 w-12 rounded-xs bg-emerald-500/15" />
-                    </div>
-                    <div className="h-5 w-40 sm:w-56 bg-muted/80 rounded-xs" />
+                  <div className="h-5 w-44 sm:w-64 bg-muted/80 rounded-xs" />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="h-5 w-12 rounded-xs bg-primary/15" />
+                    <div className="h-6 w-6 rounded-sm bg-muted/40 shrink-0" />
                   </div>
-                  <div className="h-6 w-6 rounded-sm bg-muted/40 shrink-0" />
                 </div>
 
-                <div className="h-3 w-4/5 bg-muted/40 rounded-xs" />
-
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center gap-3">
                   <div className="h-3.5 w-28 bg-muted/50 rounded-xs" />
-                  <div className="h-4 w-12 bg-muted/30 rounded-xs" />
+                  <div className="h-3.5 w-14 bg-muted/50 rounded-xs" />
                 </div>
+
+                <div className="h-3 w-4/5 bg-muted/40 rounded-xs pt-1 border-t border-border/60" />
               </div>
             </div>
           ))}

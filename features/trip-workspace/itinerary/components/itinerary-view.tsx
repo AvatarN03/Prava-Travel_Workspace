@@ -23,11 +23,14 @@ import { ItineraryCard } from "./itinerary-card";
 
 import { useWorkspaceAi } from "../../context/workspace-ai-context";
 
+import { getCurrencyConfig } from "@/lib/utils/currency";
+
 import type { ItineraryItem } from "@prisma/client";
 
 interface ItineraryViewProps {
   tripId: string;
   items: ItineraryItem[];
+  userCurrency?: string;
   tripTitle?: string;
   destination?: string | null;
   tripStartDate?: Date | string | null;
@@ -37,6 +40,7 @@ interface ItineraryViewProps {
 export function ItineraryView({
   tripId,
   items,
+  userCurrency = "INR",
   tripTitle,
   destination,
   tripStartDate,
@@ -44,6 +48,7 @@ export function ItineraryView({
 }: ItineraryViewProps) {
   const [selectedDay, setSelectedDay] = useState<number | "ALL">("ALL");
   const { sendAiPrompt } = useWorkspaceAi();
+  const { symbol: currencySymbol, locale: currencyLocale } = getCurrencyConfig(userCurrency);
 
   // Compute total trip days if dates are present
   const tripDurationDays = useMemo(() => {
@@ -143,22 +148,11 @@ export function ItineraryView({
 
     return (
       <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Editorial Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border">
-          <div className="space-y-1.5">
-            <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase block">
-              Daily Itinerary
-            </span>
-            <h1 className="font-sans text-2xl sm:text-3xl font-light tracking-tight text-foreground">
-              Curated{" "}
-              <span className="font-serif italic font-normal text-foreground">
-                Timeline
-              </span>
-            </h1>
-            <p className="font-sans text-xs sm:text-sm text-muted-foreground font-normal leading-relaxed max-w-2xl">
-              Organize your journey day by day with museum timings, transit legs, restaurant reservations, and activities.
-            </p>
-          </div>
+        {/* Compact Header */}
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/80">
+          <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase">
+            Daily Itinerary
+          </span>
         </div>
 
         {/* Actionable Empty State */}
@@ -213,35 +207,28 @@ export function ItineraryView({
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* ── Editorial Workspace Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase block">
-              Daily Itinerary
-            </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
-              {daysList.length} Days · {items.length} Stops
-            </span>
-          </div>
-          <h1 className="font-sans text-2xl sm:text-3xl font-light tracking-tight text-foreground">
-            Curated{" "}
-            <span className="font-serif italic font-normal text-foreground">
-              Timeline
-            </span>
-          </h1>
-          <p className="font-sans text-xs sm:text-sm text-muted-foreground font-normal leading-relaxed max-w-2xl">
-            A chronological timeline of activities, meal stops, transit coordinates, and reservations for every day of your trip.
-          </p>
+      {/* ── Compact Itinerary Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/80">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase">
+            Daily Itinerary
+          </span>
+          <span className="px-2 py-0.5 rounded-sm text-[10px] font-semibold bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 tabular-nums">
+            {daysList.length} Days · {items.length} Stops
+          </span>
         </div>
 
-        {/* Header Right Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* Header Right Actions: single row on desktop; right-aligned with Est. Cost kept on mobile */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 w-full sm:w-auto shrink-0">
           {totalCost > 0 && (
-            <div className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 px-2.5 py-1.5 rounded-sm border border-border/80">
+            <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 px-2.5 h-8 rounded-sm border border-border/80 whitespace-nowrap shrink-0">
               <span>Est. Cost:</span>
               <span className="text-foreground font-mono font-bold tabular-nums">
-                ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                {currencySymbol}
+                {totalCost.toLocaleString(currencyLocale, {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 2,
+                })}
               </span>
             </div>
           )}
@@ -259,7 +246,8 @@ export function ItineraryView({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 gap-1.5 text-xs font-medium cursor-pointer border-border dark:border-border dark:bg-card-subtle hover:bg-muted dark:hover:bg-zinc-800 text-foreground dark:text-foreground"
+                aria-label="Add to Calendar"
+                className="h-8 gap-1.5 text-xs font-medium cursor-pointer border-border dark:border-border dark:bg-card-subtle hover:bg-muted dark:hover:bg-zinc-800 text-foreground dark:text-foreground shrink-0"
               >
                 <Calendar className="w-3.5 h-3.5 text-primary" />
                 <span className="hidden sm:inline">Add to Calendar</span>
@@ -271,7 +259,7 @@ export function ItineraryView({
             tripId={tripId}
             defaultDayNumber={typeof selectedDay === "number" ? selectedDay : 1}
             trigger={
-              <Button size="sm" className="h-8 gap-1.5 text-xs font-semibold cursor-pointer shadow-xs">
+              <Button size="sm" className="h-8 gap-1.5 text-xs font-semibold cursor-pointer shadow-xs shrink-0">
                 <Plus className="w-3.5 h-3.5" />
                 Add Activity
               </Button>
@@ -337,8 +325,13 @@ export function ItineraryView({
 
                   <div className="flex items-center gap-2.5">
                     {costForDay > 0 && (
-                      <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-sm border border-emerald-500/20 tabular-nums">
-                        ${costForDay.toFixed(2)} est.
+                      <span className="text-[11px] font-mono font-semibold text-primary dark:text-sky-300 bg-primary/10 px-2 py-0.5 rounded-sm border border-primary/20 tabular-nums">
+                        {currencySymbol}
+                        {costForDay.toLocaleString(currencyLocale, {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        est.
                       </span>
                     )}
                     <span className="text-[11px] text-muted-foreground dark:text-muted-foreground tabular-nums">
@@ -353,6 +346,7 @@ export function ItineraryView({
                     <ItineraryCard
                       key={item.id}
                       item={item}
+                      userCurrency={userCurrency}
                       tripTitle={tripTitle}
                       destination={destination}
                       tripStartDate={tripStartDate}

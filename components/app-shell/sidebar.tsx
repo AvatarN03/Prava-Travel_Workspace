@@ -75,56 +75,16 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
     { title: "Resource Vault", href: "/travel-essentials?tab=vault", icon: Bookmark, tabId: "vault" },
   ];
 
-  // Trip Workspace sub-module navigation items with dynamic counts
-  const counts = activeTrip?.counts;
+  // Trip Workspace sub-module navigation items (clean menu labels without count badges)
   const tripNavItems: (NavItem & { segment: string })[] = currentTripId
     ? [
         { title: "Overview", href: `/trips/${currentTripId}/overview`, icon: Compass, segment: "overview" },
-        {
-          title: "Itinerary",
-          href: `/trips/${currentTripId}/itinerary`,
-          icon: ListTodo,
-          segment: "itinerary",
-          badge: counts?.itinerary && counts.itinerary > 0 ? String(counts.itinerary) : undefined,
-        },
-        {
-          title: "Accommodation",
-          href: `/trips/${currentTripId}/accommodations`,
-          icon: BedDouble,
-          segment: "accommodations",
-          badge: counts?.accommodations && counts.accommodations > 0 ? String(counts.accommodations) : undefined,
-        },
-        {
-          title: "Expenses",
-          href: `/trips/${currentTripId}/expenses`,
-          icon: Receipt,
-          segment: "expenses",
-          badge: counts?.expenses && counts.expenses > 0 ? `$${Math.round(counts.expenses).toLocaleString()}` : undefined,
-        },
-        {
-          title: "Notes",
-          href: `/trips/${currentTripId}/notes`,
-          icon: FileText,
-          segment: "notes",
-          badge: counts?.notes && counts.notes > 0 ? String(counts.notes) : undefined,
-        },
-        {
-          title: "Checklist",
-          href: `/trips/${currentTripId}/checklist`,
-          icon: CheckSquare,
-          segment: "checklist",
-          badge:
-            counts?.checklist && counts.checklist.total > 0
-              ? `${counts.checklist.completed}/${counts.checklist.total}`
-              : undefined,
-        },
-        {
-          title: "Links",
-          href: `/trips/${currentTripId}/links`,
-          icon: Link2,
-          segment: "links",
-          badge: counts?.links && counts.links > 0 ? String(counts.links) : undefined,
-        },
+        { title: "Itinerary", href: `/trips/${currentTripId}/itinerary`, icon: ListTodo, segment: "itinerary" },
+        { title: "Accommodation", href: `/trips/${currentTripId}/accommodations`, icon: BedDouble, segment: "accommodations" },
+        { title: "Expenses", href: `/trips/${currentTripId}/expenses`, icon: Receipt, segment: "expenses" },
+        { title: "Notes", href: `/trips/${currentTripId}/notes`, icon: FileText, segment: "notes" },
+        { title: "Checklist", href: `/trips/${currentTripId}/checklist`, icon: CheckSquare, segment: "checklist" },
+        { title: "Links", href: `/trips/${currentTripId}/links`, icon: Link2, segment: "links" },
       ]
     : [];
 

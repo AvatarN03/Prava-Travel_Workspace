@@ -19,7 +19,7 @@ export const metadata = {
 
 export default async function ItineraryPage({ params }: ItineraryPageProps) {
   const { tripId } = await params;
-  const { authorized, trip, isOwner } = await verifyTripOwnership(tripId);
+  const { authorized, trip, user, isOwner } = await verifyTripOwnership(tripId);
 
   if (!authorized || !trip) {
     notFound();
@@ -47,14 +47,24 @@ export default async function ItineraryPage({ params }: ItineraryPageProps) {
     );
   }
 
-  const items = await db.itineraryItem.findMany({
-    where: { tripId },
-    orderBy: [
-      { dayNumber: "asc" },
-      { order: "asc" },
-      { createdAt: "asc" },
-    ],
-  });
+  const [profileRes, items] = await Promise.all([
+    user
+      ? db.profile.findUnique({
+          where: { id: user.id },
+          select: { defaultCurrency: true },
+        })
+      : Promise.resolve(null),
+    db.itineraryItem.findMany({
+      where: { tripId },
+      orderBy: [
+        { dayNumber: "asc" },
+        { order: "asc" },
+        { createdAt: "asc" },
+      ],
+    }),
+  ]);
+
+  const userCurrency = profileRes?.defaultCurrency || "INR";
 
   const itemsWithMajorCosts = items.map((item) => ({
     ...item,
@@ -66,6 +76,7 @@ export default async function ItineraryPage({ params }: ItineraryPageProps) {
       <ItineraryView
         tripId={trip.id}
         items={itemsWithMajorCosts}
+        userCurrency={userCurrency}
         tripTitle={trip.title}
         destination={trip.destination}
         tripStartDate={trip.startDate}

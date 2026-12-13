@@ -10,7 +10,6 @@ import {
   Camera,
   CheckCircle2,
   Clock,
-  DollarSign,
   ExternalLink,
   Loader2,
   MapPin,
@@ -35,53 +34,24 @@ import {
 import { EditItineraryDialog } from "./edit-itinerary-dialog";
 
 import { buildItineraryItemGoogleCalendarUrl } from "@/lib/calendar/calendar-utils";
+import { getCurrencyConfig } from "@/lib/utils/currency";
 import { deleteItineraryItem } from "../actions";
 
 import type { ItineraryItem } from "@prisma/client";
 
-const CAT_STYLES: Record<
-  string,
-  { label: string; icon: React.ElementType; badgeClass: string }
-> = {
-  Activity: {
-    label: "Activity",
-    icon: Camera,
-    badgeClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
-  },
-  Food: {
-    label: "Food & Dining",
-    icon: Utensils,
-    badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  },
-  Transport: {
-    label: "Transit",
-    icon: Bus,
-    badgeClass: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20",
-  },
-  Accommodation: {
-    label: "Stay",
-    icon: Bed,
-    badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-  },
-  Flight: {
-    label: "Flight",
-    icon: Plane,
-    badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  },
-  Shopping: {
-    label: "Shopping",
-    icon: ShoppingBag,
-    badgeClass: "bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20",
-  },
-  Tour: {
-    label: "Tour",
-    icon: CheckCircle2,
-    badgeClass: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20",
-  },
+const CAT_ICONS: Record<string, React.ElementType> = {
+  Activity: Camera,
+  Food: Utensils,
+  Transport: Bus,
+  Accommodation: Bed,
+  Flight: Plane,
+  Shopping: ShoppingBag,
+  Tour: CheckCircle2,
 };
 
 interface ItineraryCardProps {
   item: ItineraryItem;
+  userCurrency?: string;
   tripTitle?: string;
   destination?: string | null;
   tripStartDate?: Date | string | null;
@@ -89,6 +59,7 @@ interface ItineraryCardProps {
 
 export function ItineraryCard({
   item,
+  userCurrency = "INR",
   tripTitle,
   destination,
   tripStartDate,
@@ -97,6 +68,7 @@ export function ItineraryCard({
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, startDelete] = useTransition();
+  const { symbol: currencySymbol, locale: currencyLocale } = getCurrencyConfig(userCurrency);
 
   const handleAddToGoogleCalendar = () => {
     const url = buildItineraryItemGoogleCalendarUrl(
@@ -125,8 +97,7 @@ export function ItineraryCard({
   };
 
   const catKey = item.category || "Activity";
-  const cfg = CAT_STYLES[catKey] || CAT_STYLES.Activity;
-  const Icon = cfg.icon;
+  const Icon = CAT_ICONS[catKey] || CAT_ICONS.Activity;
 
   const mapsUrl = item.location
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`
@@ -143,99 +114,96 @@ export function ItineraryCard({
         </div>
 
         {/* Card Body */}
-        <div className="flex-1 rounded-sm border border-border/80 bg-card hover:border-primary/50 hover:shadow-xs transition-all duration-150 p-3.5 sm:p-4 space-y-2.5">
-          {/* Header Row */}
+        <div className="flex-1 rounded-sm border border-border/80 bg-card hover:border-primary/50 hover:shadow-xs transition-all duration-150 p-3.5 sm:p-4 space-y-2">
+          {/* Header Row: Title on Left, Price + Actions Menu on Right */}
           <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1.5 min-w-0 flex-1">
-              {/* Category + Time + Cost Meta Row */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`inline-flex items-center gap-1 text-[10px] font-semibold border rounded-xs px-2 py-0.5 ${cfg.badgeClass}`}
-                >
-                  {cfg.label}
+            <h4 className="text-sm sm:text-base font-semibold text-foreground leading-snug min-w-0 flex-1">
+              {item.title}
+            </h4>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {item.cost !== null && item.cost > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-mono font-semibold text-primary dark:text-sky-300 bg-primary/10 border border-primary/20 rounded-xs px-2 py-0.5 tabular-nums">
+                  {currencySymbol}
+                  {item.cost.toLocaleString(currencyLocale, {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                  })}
                 </span>
+              )}
 
-                {item.time && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground font-mono tabular-nums">
-                    <Clock className="w-3 h-3 text-primary" />
-                    {item.time}
-                  </span>
-                )}
-
-                {item.cost !== null && item.cost > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xs px-2 py-0.5 tabular-nums">
-                    <DollarSign className="w-3 h-3" />
-                    {item.cost.toFixed(2)}
-                  </span>
-                )}
-              </div>
-
-              {/* Title */}
-              <h4 className="text-sm sm:text-base font-semibold text-foreground leading-snug">
-                {item.title}
-              </h4>
+              {/* Actions Menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="cursor-pointer">
+                    <Pencil className="h-3.5 w-3.5 mr-2" />
+                    Edit Event
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleAddToGoogleCalendar} className="cursor-pointer">
+                    <Calendar className="h-3.5 w-3.5 mr-2 text-primary" />
+                    Add to Google Calendar
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setIsDeleteOpen(true)}
+                    className="text-destructive focus:text-destructive cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 mr-2" />
+                    Delete Event
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-
-            {/* Actions Menu */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-                  disabled={isDeleting}
-                >
-                  {isDeleting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <MoreHorizontal className="h-3.5 w-3.5" />
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="cursor-pointer">
-                  <Pencil className="h-3.5 w-3.5 mr-2" />
-                  Edit Event
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleAddToGoogleCalendar} className="cursor-pointer">
-                  <Calendar className="h-3.5 w-3.5 mr-2 text-primary" />
-                  Add to Google Calendar
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => setIsDeleteOpen(true)}
-                  className="text-destructive focus:text-destructive cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5 mr-2" />
-                  Delete Event
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
 
-          {/* Location */}
-          {item.location && (
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-              {mapsUrl ? (
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-foreground hover:underline inline-flex items-center gap-1 truncate"
-                >
-                  <span className="truncate">{item.location}</span>
-                  <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
-                </a>
-              ) : (
-                <span className="truncate">{item.location}</span>
+          {/* Location & Timing */}
+          {(item.location || item.time) && (
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {item.location && (
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                  {mapsUrl ? (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hover:text-foreground hover:underline inline-flex items-center gap-1 truncate"
+                    >
+                      <span className="truncate">{item.location}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
+                    </a>
+                  ) : (
+                    <span className="truncate">{item.location}</span>
+                  )}
+                </div>
+              )}
+
+              {item.time && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground font-mono tabular-nums shrink-0">
+                  <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+                  {item.time}
+                </span>
               )}
             </div>
           )}
 
           {/* Description & Tips */}
           {item.description && (
-            <p className="text-xs text-muted-foreground leading-relaxed pt-1.5 whitespace-pre-wrap border-t border-border/60">
+            <p className="text-xs text-muted-foreground leading-relaxed pt-2 whitespace-pre-wrap border-t border-border/60">
               {item.description}
             </p>
           )}
