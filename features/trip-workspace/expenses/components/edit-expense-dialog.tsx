@@ -10,7 +10,6 @@ import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -124,13 +123,10 @@ export function EditExpenseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px] bg-card border-border">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-[460px] bg-card border-border">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Edit Expense</DialogTitle>
-            <DialogDescription>
-              Modify expense record details, category, or payment notes.
-            </DialogDescription>
           </DialogHeader>
 
           {error && (

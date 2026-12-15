@@ -12,6 +12,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Tag,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -31,15 +32,6 @@ import { EditNoteDialog } from "./edit-note-dialog";
 import { deleteNote, togglePinNote } from "../actions";
 
 import type { Note } from "@prisma/client";
-
-const CATEGORY_STYLES: Record<string, string> = {
-  General: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20",
-  Packing: "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/20",
-  Budget: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
-  Ideas: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20",
-  Transport: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20",
-  Accommodation: "bg-pink-500/10 text-pink-700 dark:text-pink-300 border-pink-500/20",
-};
 
 interface NoteCardProps {
   item: Note;
@@ -80,18 +72,13 @@ export function NoteCard({ item }: NoteCardProps) {
     toast.success("Note copied to clipboard!");
   };
 
-  const catStyle =
-    CATEGORY_STYLES[item.category || "General"] || CATEGORY_STYLES.General;
-
   const isLongNote = item.content.length > 250 || item.content.split("\n").length > 5;
 
   return (
     <>
       <div
-        className={`group relative flex flex-col justify-between rounded-sm border transition-all duration-200 overflow-hidden shadow-2xs ${
-          item.isPinned
-            ? "border-primary/60 bg-card hover:border-primary"
-            : "border-border/80 bg-card hover:border-primary/50"
+        className={`group relative flex flex-col justify-between rounded-sm prava-card-surface overflow-hidden ${
+          item.isPinned ? "border-primary/65 hover:border-primary" : ""
         }`}
       >
         {/* Pinned top accent */}
@@ -100,21 +87,11 @@ export function NoteCard({ item }: NoteCardProps) {
         )}
 
         <div className="p-4 space-y-2.5 flex-1">
-          {/* Header row */}
+          {/* Header row: Title + Actions Menu */}
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {item.isPinned && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary bg-primary/10 border border-primary/20 rounded-xs px-1.5 py-0.5 font-mono">
-                  <Pin className="w-2.5 h-2.5 fill-primary" />
-                  PINNED
-                </span>
-              )}
-              <span
-                className={`inline-flex items-center text-[10px] font-medium border rounded-xs px-2 py-0.5 ${catStyle}`}
-              >
-                {item.category || "General"}
-              </span>
-            </div>
+            <h4 className="text-sm font-bold text-foreground leading-snug tracking-tight min-w-0 flex-1">
+              {item.title}
+            </h4>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -158,11 +135,6 @@ export function NoteCard({ item }: NoteCardProps) {
             </DropdownMenu>
           </div>
 
-          {/* Title */}
-          <h4 className="text-sm font-bold text-foreground leading-snug tracking-tight">
-            {item.title}
-          </h4>
-
           {/* Markdown Content */}
           <div className="relative pt-0.5">
             <div
@@ -179,16 +151,31 @@ export function NoteCard({ item }: NoteCardProps) {
           </div>
         </div>
 
-        {/* Footer with Expand button and Date */}
-        <div className="p-3 px-4 pt-1 flex items-center justify-between text-[11px] text-muted-foreground border-t border-border/40 bg-muted/10">
-          <span className="font-mono text-[10px]">
-            Updated {new Date(item.updatedAt).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
+        {/* Footer: Category & Pinned badges, Date, Read more & Copy */}
+        <div className="px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap text-[11px] text-muted-foreground border-t border-border/50 bg-muted/15">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium border border-border/80 bg-muted/40 dark:bg-card-subtle text-foreground rounded-xs px-2 py-0.5">
+              <Tag className="w-2.5 h-2.5 text-primary shrink-0" />
+              <span>{item.category || "General"}</span>
+            </span>
 
-          <div className="flex items-center gap-2">
+            {item.isPinned && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-primary text-primary-foreground rounded-xs px-1.5 py-0.5 font-mono">
+                <Pin className="w-2.5 h-2.5 fill-current" />
+                Pinned
+              </span>
+            )}
+
+            <span className="font-mono text-[10px] text-muted-foreground">
+              ·{" "}
+              {new Date(item.updatedAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto shrink-0">
             {isLongNote && (
               <button
                 type="button"

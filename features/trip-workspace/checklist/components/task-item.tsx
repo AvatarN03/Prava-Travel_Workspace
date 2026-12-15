@@ -56,10 +56,10 @@ export function TaskItem({ item }: TaskItemProps) {
   return (
     <>
       <div
-        className={`group flex items-center justify-between gap-3 p-3 rounded-sm border transition-all duration-150 ${
+        className={`group flex items-center justify-between gap-3 p-3 rounded-sm transition-all duration-150 ${
           isCompleted
-            ? "border-border/40 bg-muted/30 text-muted-foreground"
-            : "border-border/80 bg-card hover:border-primary/50 text-foreground shadow-2xs"
+            ? "border border-border/40 bg-muted/30 text-muted-foreground"
+            : "prava-card-surface text-foreground"
         }`}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">

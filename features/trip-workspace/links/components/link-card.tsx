@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plane,
+  Tag,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -64,24 +65,24 @@ export function LinkCard({ item }: LinkCardProps) {
       const host = u.hostname.toLowerCase().replace(/^www\./, "");
 
       if (host.includes("google.com") && u.pathname.includes("maps")) {
-        return { label: "Google Maps", host, icon: MapPin, color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20" };
+        return { label: "Google Maps", host, icon: MapPin };
       }
       if (host.includes("airbnb")) {
-        return { label: "Airbnb", host, icon: Home, color: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20" };
+        return { label: "Airbnb", host, icon: Home };
       }
       if (host.includes("booking.com")) {
-        return { label: "Booking.com", host, icon: Home, color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20" };
+        return { label: "Booking.com", host, icon: Home };
       }
       if (host.includes("tripadvisor")) {
-        return { label: "TripAdvisor", host, icon: Compass, color: "text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/20" };
+        return { label: "TripAdvisor", host, icon: Compass };
       }
       if (host.includes("skyscanner") || host.includes("kayak") || host.includes("expedia") || host.includes("airline")) {
-        return { label: "Flights/Travel", host, icon: Plane, color: "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20" };
+        return { label: "Flights/Travel", host, icon: Plane };
       }
 
-      return { label: host, host, icon: Globe, color: "text-primary bg-primary/10 border-primary/20" };
+      return { label: host, host, icon: Globe };
     } catch {
-      return { label: "External Link", host: "external", icon: Globe, color: "text-primary bg-primary/10 border-primary/20" };
+      return { label: "External Link", host: "external", icon: Globe };
     }
   };
 
@@ -90,24 +91,12 @@ export function LinkCard({ item }: LinkCardProps) {
 
   return (
     <>
-      <div className="group relative flex flex-col justify-between p-4 rounded-sm border border-border/80 bg-card hover:border-primary/50 hover:shadow-2xs transition-all duration-200">
-        <div className="space-y-2.5 flex-1">
-          {/* Header row */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1.5 min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className={`inline-flex items-center gap-1 text-[10px] font-medium border rounded-xs px-2 py-0.5 ${domainInfo.color}`}>
-                  <DomainIcon className="w-2.5 h-2.5" />
-                  <span className="truncate max-w-[130px]">{domainInfo.label}</span>
-                </span>
-                {item.category && (
-                  <Badge variant="outline" className="text-[10px] rounded-xs px-1.5 py-0 border-border/60">
-                    {item.category}
-                  </Badge>
-                )}
-              </div>
-
-              <h4 className="text-sm font-bold text-foreground leading-snug line-clamp-1 pt-0.5 tracking-tight">
+      <div className="group relative flex flex-col justify-between rounded-sm prava-card-surface overflow-hidden">
+        <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
+          <div className="space-y-2">
+            {/* Header row: Title + Actions Menu */}
+            <div className="flex items-start justify-between gap-3">
+              <h4 className="text-sm font-bold text-foreground leading-snug line-clamp-2 tracking-tight min-w-0 flex-1">
                 <a
                   href={item.url}
                   target="_blank"
@@ -117,50 +106,67 @@ export function LinkCard({ item }: LinkCardProps) {
                   {item.title}
                 </a>
               </h4>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer -mr-1 -mt-1 rounded-xs"
+                  >
+                    <MoreHorizontal className="h-3.5 w-3.5" />
+                    <span className="sr-only">Options</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="rounded-sm">
+                  <DropdownMenuItem onClick={handleCopyUrl} className="cursor-pointer text-xs">
+                    <Copy className="h-3.5 w-3.5 mr-2" />
+                    Copy Link
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="cursor-pointer text-xs">
+                    <Pencil className="h-3.5 w-3.5 mr-2" />
+                    Edit Bookmark
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setIsDeleteOpen(true)}
+                    className="text-destructive focus:text-destructive cursor-pointer text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 mr-2" />
+                    Delete Bookmark
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer -mr-1 -mt-1 rounded-xs"
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                  <span className="sr-only">Options</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="rounded-sm">
-                <DropdownMenuItem onClick={handleCopyUrl} className="cursor-pointer text-xs">
-                  <Copy className="h-3.5 w-3.5 mr-2" />
-                  Copy Link
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="cursor-pointer text-xs">
-                  <Pencil className="h-3.5 w-3.5 mr-2" />
-                  Edit Bookmark
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => setIsDeleteOpen(true)}
-                  className="text-destructive focus:text-destructive cursor-pointer text-xs"
-                >
-                  <Trash2 className="h-3.5 w-3.5 mr-2" />
-                  Delete Bookmark
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {/* Description */}
+            {item.description && (
+              <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                {item.description}
+              </p>
+            )}
           </div>
 
-          {/* Description */}
-          {item.description && (
-            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-              {item.description}
-            </p>
-          )}
+          {/* Domain & Category Badges shifted to bottom of main card content */}
+          <div className="flex items-center gap-1.5 flex-wrap pt-1">
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium border rounded-xs px-2 py-0.5 text-primary dark:text-sky-300 bg-primary/10 border-primary/20">
+              <DomainIcon className="w-2.5 h-2.5 shrink-0" />
+              <span className="truncate max-w-[130px]">{domainInfo.label}</span>
+            </span>
+            {item.category && (
+              <Badge
+                variant="outline"
+                className="inline-flex items-center gap-1 text-[10px] font-medium rounded-xs px-2 py-0.5 border-border/80 bg-muted/40 dark:bg-card-subtle text-foreground"
+              >
+                <Tag className="w-2.5 h-2.5 text-primary shrink-0" />
+                <span>{item.category}</span>
+              </Badge>
+            )}
+          </div>
         </div>
 
         {/* Footer Link & Copy */}
-        <div className="pt-3 mt-3 border-t border-border/50 flex items-center justify-between text-xs">
+        <div className="px-4 py-2.5 border-t border-border/50 bg-muted/15 flex items-center justify-between text-xs">
           <button
             type="button"
             onClick={handleCopyUrl}
@@ -168,7 +174,7 @@ export function LinkCard({ item }: LinkCardProps) {
             title="Copy URL"
           >
             <Copy className="w-3 h-3" />
-            <span className="font-mono text-[10px] truncate max-w-[120px]">{domainInfo.host}</span>
+            <span className="font-mono text-[10px] truncate max-w-[140px]">{domainInfo.host}</span>
           </button>
 
           <a

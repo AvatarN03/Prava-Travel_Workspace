@@ -11,7 +11,6 @@ import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -125,13 +124,10 @@ export function AddExpenseDialog({ tripId, trigger, defaultCurrency = "INR" }: A
         </DialogTrigger>
       )}
 
-      <DialogContent className="sm:max-w-[460px] bg-card border-border">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-[460px] bg-card border-border">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Record New Expense</DialogTitle>
-            <DialogDescription>
-              Track spent amount, category, and payment notes.
-            </DialogDescription>
           </DialogHeader>
 
           {error && (

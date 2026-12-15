@@ -87,7 +87,7 @@ export function AccommodationCard({
 
   return (
     <>
-      <div className="group relative flex flex-col justify-between p-4 sm:p-5 rounded-sm border border-border bg-card hover:border-primary/50 hover:shadow-xs transition-all duration-200 space-y-3.5">
+      <div className="group relative flex flex-col justify-between p-4 sm:p-5 rounded-sm prava-card-surface space-y-3.5">
         <div className="space-y-3">
           {/* Header Row: Title & Location on Left, Price & Actions Menu on Right */}
           <div className="flex items-start justify-between gap-3">

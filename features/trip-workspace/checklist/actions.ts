@@ -202,6 +202,17 @@ export async function generateAiChecklist(tripId: string): Promise<{
       return { success: false, error: "Unauthorized or trip not found" };
     }
 
+    // Restrict AI checklist generation to empty checklists only
+    const existingCount = await db.checklistItem.count({
+      where: { tripId },
+    });
+    if (existingCount > 0) {
+      return {
+        success: false,
+        error: "AI checklist generation is only available when the checklist is empty.",
+      };
+    }
+
     const REQUIRED_CREDITS = 3;
     const userQuota = await getUserAiCredits(user.id);
     if (userQuota.remaining < REQUIRED_CREDITS) {
@@ -216,12 +227,9 @@ export async function generateAiChecklist(tripId: string): Promise<{
       return { success: false, error: "AI service is currently unavailable. Please verify API configuration." };
     }
 
-    // Existing items to avoid duplicates
-    const existing = await db.checklistItem.findMany({
-      where: { tripId },
-      select: { title: true },
-    });
-    const existingTitles = new Set(existing.map((i) => i.title.toLowerCase().trim()));
+    // Checklist already verified empty; preserve array shape for deduplication
+    const existing: Array<{ title: string }> = [];
+    const existingTitles = new Set<string>();
 
     const destination = trip.destination || trip.title;
     const datesInfo = trip.startDate
@@ -307,6 +315,11 @@ Return ONLY a valid JSON array of objects with keys "title" (concise actionable 
 
     const conversationId = conversation.id;
     await db.$transaction(async (tx) => {
+      const currentCount = await tx.checklistItem.count({ where: { tripId } });
+      if (currentCount > 0) {
+        throw new Error("Checklist items already exist for this trip.");
+      }
+
       await tx.checklistItem.createMany({
         data: toInsert.map((item, idx) => ({
           tripId,

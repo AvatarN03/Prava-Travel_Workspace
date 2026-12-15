@@ -173,7 +173,7 @@ export function AccommodationList({
 
       {/* ── Stays Metric Strip (3 stats: Total Stays, Lodging Spend, Avg Nightly Rate) ── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
-        <div className="p-3 sm:p-3.5 rounded-sm border border-border bg-card shadow-2xs space-y-1">
+        <div className="p-3 sm:p-3.5 rounded-sm prava-card-surface space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Total Stays</span>
             <BedDouble className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -183,7 +183,7 @@ export function AccommodationList({
           </div>
         </div>
 
-        <div className="p-3 sm:p-3.5 rounded-sm border border-border bg-card shadow-2xs space-y-1">
+        <div className="p-3 sm:p-3.5 rounded-sm prava-card-surface space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Lodging Spend</span>
             <Wallet className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -197,7 +197,7 @@ export function AccommodationList({
           </div>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-sm border border-border bg-card shadow-2xs space-y-1">
+        <div className="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-sm prava-card-surface space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Avg Nightly Rate</span>
             <Calendar className="w-3.5 h-3.5 text-sky-500 shrink-0" />

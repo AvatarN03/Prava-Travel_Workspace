@@ -114,7 +114,7 @@ export function ItineraryCard({
         </div>
 
         {/* Card Body */}
-        <div className="flex-1 rounded-sm border border-border/80 bg-card hover:border-primary/50 hover:shadow-xs transition-all duration-150 p-3.5 sm:p-4 space-y-2">
+        <div className="flex-1 rounded-sm prava-card-surface p-3.5 sm:p-4 space-y-2">
           {/* Header Row: Title on Left, Price + Actions Menu on Right */}
           <div className="flex items-start justify-between gap-3">
             <h4 className="text-sm sm:text-base font-semibold text-foreground leading-snug min-w-0 flex-1">

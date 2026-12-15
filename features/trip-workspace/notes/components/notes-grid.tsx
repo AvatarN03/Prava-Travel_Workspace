@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import {
   FileText,
+  Filter,
   Pin,
   Plus,
   Search,
@@ -14,6 +15,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { AddNoteDialog } from "./add-note-dialog";
 import { NoteCard } from "./note-card";
 
@@ -37,14 +45,19 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
   }, [items]);
 
   const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return items
       .filter((note) => {
-        const matchesSearch =
-          note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          note.content.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesCat =
-          categoryFilter === "ALL" ? true : (note.category || "General") === categoryFilter;
-        return matchesSearch && matchesCat;
+        const noteCat = note.category || "General";
+        const matchesCat = categoryFilter === "ALL" ? true : noteCat === categoryFilter;
+        if (!matchesCat) return false;
+        if (q === "") return true;
+
+        return (
+          note.title.toLowerCase().includes(q) ||
+          note.content.toLowerCase().includes(q) ||
+          noteCat.toLowerCase().includes(q)
+        );
       })
       .sort((a, b) => {
         // Pinned notes first
@@ -57,32 +70,27 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
   if (items.length === 0) {
     return (
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Editorial Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1 border-b border-border/50">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-                Field Notes & Docs
-              </span>
-              <span className="text-muted-foreground/40 text-xs">•</span>
-              <span className="text-[11px] font-mono text-muted-foreground">0 notes</span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground font-serif">
-              Trip Notes · <span className="italic font-normal">Markdown & Advice</span>
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-              Keep custom packing guidelines, local customs, transit tips, and restaurant recommendations organized in one place.
-            </p>
+        {/* Compact Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase">
+              Field Notes & Docs
+            </span>
+            <span className="px-2 py-0.5 rounded-sm text-[10px] font-semibold bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 tabular-nums">
+              0 Notes
+            </span>
           </div>
-          <AddNoteDialog
-            tripId={tripId}
-            trigger={
-              <Button size="sm" className="h-9 gap-1.5 text-xs font-semibold rounded-sm cursor-pointer shadow-2xs">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create First Note</span>
-              </Button>
-            }
-          />
+          <div className="flex items-center justify-end w-full sm:w-auto shrink-0">
+            <AddNoteDialog
+              tripId={tripId}
+              trigger={
+                <Button size="sm" className="h-8 gap-1.5 text-xs font-semibold rounded-sm cursor-pointer shadow-2xs">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create First Note</span>
+                </Button>
+              }
+            />
+          </div>
         </div>
 
         {/* Empty State Card */}
@@ -112,34 +120,25 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Editorial Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1 border-b border-border/50">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground dark:text-muted-foreground font-semibold">
-              Field Notes & Docs
-            </span>
-            <span className="text-muted-foreground/40 dark:text-zinc-600 text-xs">•</span>
-            <span className="text-[11px] font-mono text-muted-foreground dark:text-muted-foreground">
-              {items.length} {items.length === 1 ? "note" : "notes"} recorded
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground dark:text-foreground font-serif">
-            Trip Notes · <span className="italic font-normal">Markdown & Advice</span>
-          </h1>
-          <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-1 max-w-xl">
-            Keep custom packing guidelines, local customs, transit tips, and restaurant recommendations organized in one place.
-          </p>
+      {/* Compact Section Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase">
+            Field Notes & Docs
+          </span>
+          <span className="px-2 py-0.5 rounded-sm text-[10px] font-semibold bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 tabular-nums">
+            {items.length} {items.length === 1 ? "Note" : "Notes"}
+          </span>
         </div>
 
         {/* Action Triggers */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex items-center justify-end gap-2 w-full sm:w-auto shrink-0">
           <AddNoteDialog
             tripId={tripId}
             trigger={
               <Button
                 size="sm"
-                className="h-9 gap-1.5 text-xs font-semibold rounded-sm cursor-pointer shadow-2xs"
+                className="h-8 gap-1.5 text-xs font-semibold rounded-sm cursor-pointer shadow-2xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Note</span>
@@ -151,7 +150,7 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
 
       {/* 3-Stat Metric Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <Card className="rounded-sm border border-border/80 bg-card p-4 shadow-2xs hover:border-primary/40 transition-colors">
+        <Card className="rounded-sm prava-card-surface p-4">
           <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <FileText className="w-3.5 h-3.5 text-primary" /> Total Notes
           </span>
@@ -166,7 +165,7 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
           </p>
         </Card>
 
-        <Card className="rounded-sm border border-border/80 bg-card p-4 shadow-2xs hover:border-primary/40 transition-colors">
+        <Card className="rounded-sm prava-card-surface p-4">
           <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <Pin className="w-3.5 h-3.5 text-primary" /> Pinned to Top
           </span>
@@ -181,7 +180,7 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
           </p>
         </Card>
 
-        <Card className="rounded-sm border border-border/80 bg-card p-4 shadow-2xs hover:border-primary/40 transition-colors">
+        <Card className="rounded-sm prava-card-surface p-4">
           <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <Tag className="w-3.5 h-3.5 text-primary" /> Primary Categories
           </span>
@@ -202,8 +201,8 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search notes content or title..."
-            className="pl-8.5 h-9 text-xs rounded-sm bg-background border-border text-foreground"
+            placeholder="Search notes title, content, category..."
+            className="pl-8.5 pr-8 h-9 text-xs rounded-sm bg-background border-border text-foreground"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -218,33 +217,38 @@ export function NotesGrid({ tripId, items }: NotesGridProps) {
           )}
         </div>
 
-        {/* Right: Category Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 thin-scrollbar">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter("ALL")}
-            className={`px-2.5 py-1 text-xs rounded-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-              categoryFilter === "ALL"
-                ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
-                : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted"
-            }`}
-          >
-            All ({items.length})
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`px-2.5 py-1 text-xs rounded-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                categoryFilter === cat
-                  ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
-                  : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
+        {/* Right: Category Dropdown Filter */}
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="h-9 w-full sm:w-[190px] text-xs rounded-sm bg-background border-border text-foreground cursor-pointer">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground mr-1.5 shrink-0" />
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent className="rounded-sm bg-card border-border">
+              <SelectItem value="ALL" className="text-xs cursor-pointer">
+                All Categories ({items.length})
+              </SelectItem>
+              {categories.map((cat) => {
+                const count = items.filter((i) => (i.category || "General") === cat).length;
+                return (
+                  <SelectItem key={cat} value={cat} className="text-xs cursor-pointer">
+                    {cat} ({count})
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+
+          {categoryFilter !== "ALL" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCategoryFilter("ALL")}
+              className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              {cat}
-            </button>
-          ))}
+              Clear
+            </Button>
+          )}
         </div>
       </div>
 
