@@ -29,9 +29,7 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -406,15 +404,15 @@ export function LanguageView() {
   const getCategoryIcon = (cat: string) => {
     switch (cat) {
       case "Greetings":
-        return <HandMetal className="w-3 h-3 text-amber-500" />;
+        return <HandMetal className="w-3 h-3 text-primary" />;
       case "Essentials":
         return <HelpCircle className="w-3 h-3 text-primary" />;
       case "Dining":
-        return <Utensils className="w-3 h-3 text-emerald-500" />;
+        return <Utensils className="w-3 h-3 text-sky-600 dark:text-sky-400" />;
       case "Transit":
         return <Train className="w-3 h-3 text-sky-500" />;
       case "Emergency":
-        return <ShieldAlert className="w-3 h-3 text-rose-500" />;
+        return <ShieldAlert className="w-3 h-3 text-red-700 dark:text-red-400" />;
       case "Numbers":
         return <Hash className="w-3 h-3 text-primary" />;
       default:
@@ -429,23 +427,23 @@ export function LanguageView() {
         <div>
           <h2 className="text-base font-semibold text-foreground dark:text-zinc-100 flex items-center gap-2">
             <Languages className="w-4 h-4 text-primary" />
-            Travel Language Phrasebook & Voice Guide
+            Travel Language Phrasebook &amp; Voice Guide
           </h2>
-          <p className="text-xs text-muted-foreground dark:text-slate-400 mt-0.5">
+          <p className="hidden sm:block text-xs text-muted-foreground dark:text-slate-400 mt-0.5">
             Polite travel phrases, ordering food, transit navigation, and emergency phrases with phonetic pronunciations and audio guide.
           </p>
         </div>
 
         {/* Language Select Dropdown & Active Voice Mode Badge */}
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap w-full sm:w-auto">
           {playingKey && audioEngine && (
             <Badge
               variant="outline"
               className={`text-[10px] font-mono px-2 py-0.5 flex items-center gap-1.5 animate-in fade-in duration-150 ${
                 audioEngine === "browser"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  ? "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300"
                   : audioEngine === "fish"
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  ? "border-primary/40 bg-primary/10 text-primary"
                   : "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300"
               }`}
             >
@@ -456,12 +454,12 @@ export function LanguageView() {
                 </>
               ) : audioEngine === "fish" ? (
                 <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                   <span>OpenRouter Fish Audio</span>
                 </>
               ) : (
                 <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />
                   <span>Native Device Voice</span>
                 </>
               )}
@@ -498,112 +496,144 @@ export function LanguageView() {
         </div>
       </div>
 
-      {/* AI Custom Sentence Translator (Google Translate-Style Auto-Detect & Bidirectional) */}
-      <Card className="border-border bg-gradient-to-br from-card via-card to-muted/20 dark:from-card dark:via-card dark:to-card-subtle shadow-xs overflow-hidden">
-        <CardHeader className="p-4 pb-2.5 border-b border-border/60 bg-muted/20 dark:bg-card-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div>
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground dark:text-zinc-100 flex items-center gap-1.5">
-                AI Travel Translator & Keypad Reader
-                <Sparkles className="w-3 h-3 text-amber-500" />
-              </CardTitle>
-              <CardDescription className="text-[11px] text-muted-foreground dark:text-slate-400">
-                Auto-detects native keypad input, signage, or phrases in any language and translates directly to English.
-              </CardDescription>
-            </div>
-          </div>
+      {/* AI Translator (Borderless Input Bar) */}
+      {(() => {
+        const targetShortCode = (
+          currentGuide.localeCode.split(/[-_]/)[0] ||
+          currentGuide.language.slice(0, 2)
+        ).toUpperCase();
 
-          {/* Google Translate Style Direction Selector */}
-          <div className="flex items-center gap-1 bg-background p-0.5 rounded-lg border border-border self-start sm:self-auto overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setTranslateMode("auto")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
-                translateMode === "auto"
-                  ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
-              }`}
-            >
-              ✨ Auto → English
-            </button>
-            <button
-              type="button"
-              onClick={() => setTranslateMode("to-english")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
-                translateMode === "to-english"
-                  ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
-              }`}
-            >
-              {currentGuide.language} → English
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setTranslateMode(translateMode === "to-target" ? "to-english" : "to-target")
-              }
-              className="p-1 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-              title="Swap translation direction"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTranslateMode("to-target")}
-              className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
-                translateMode === "to-target"
-                  ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
-              }`}
-            >
-              English → {currentGuide.language}
-            </button>
-          </div>
-        </CardHeader>
+        return (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:bg-primary/15 dark:text-primary">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-foreground dark:text-zinc-100 truncate">
+                  AI Translator
+                </h3>
+              </div>
 
-        <CardContent className="p-4 space-y-3">
-          <form onSubmit={handleTranslateSubmit} className="flex gap-2 items-center">
-            <div className="relative flex-1">
-              <Input
-                placeholder={
-                  translateMode === "to-target"
-                    ? `Type in English to translate into ${currentGuide.language} (e.g. "I have a peanut allergy" or "Please turn on the meter")...`
-                    : translateMode === "to-english"
-                    ? `Type or paste native ${currentGuide.language} text to translate into English...`
-                    : `Type or paste ANY language (e.g. "こんにちは", "नमस्ते", "น้ำเปล่า", "Où est la gare ?") to translate to English...`
-                }
-                className="h-9 text-xs bg-background dark:bg-[#060A14] dark:border-[#1E293B] dark:text-white dark:placeholder:text-slate-500 pr-8"
-                value={customInput}
-                onChange={(e) => setCustomInput(e.target.value)}
-                disabled={isTranslating}
-              />
+              {/* Direction Selector */}
+              <div className="flex items-center gap-1 bg-background p-0.5 rounded-lg border border-border shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setTranslateMode("auto")}
+                  title="Auto detect language"
+                  aria-label="Auto"
+                  className={`px-2 sm:px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                    translateMode === "auto"
+                      ? "bg-sky-600 text-white dark:bg-primary dark:text-zinc-950 shadow-xs font-semibold"
+                      : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 sm:hidden" />
+                  <span className="hidden sm:inline">Auto</span>
+                </button>
+
+                {/* Mobile compact direction switcher */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTranslateMode(
+                      translateMode === "to-target" ? "to-english" : "to-target"
+                    )
+                  }
+                  title={
+                    translateMode === "to-target"
+                      ? `Switch to ${currentGuide.language} → English`
+                      : `Switch to English → ${currentGuide.language}`
+                  }
+                  aria-label="Switch translation direction"
+                  className={`sm:hidden px-2 py-1 text-[11px] font-mono font-medium rounded-md transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                    translateMode !== "auto"
+                      ? "bg-sky-600 text-white dark:bg-primary dark:text-zinc-950 shadow-xs font-semibold"
+                      : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
+                  }`}
+                >
+                  <span>{translateMode === "to-target" ? "EN" : targetShortCode}</span>
+                  <ArrowLeftRight className="w-3 h-3" />
+                  <span>{translateMode === "to-target" ? targetShortCode : "EN"}</span>
+                </button>
+
+                {/* Desktop explicit direction controls */}
+                <div className="hidden sm:flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTranslateMode("to-english")}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
+                      translateMode === "to-english"
+                        ? "bg-sky-600 text-white dark:bg-primary dark:text-zinc-950 shadow-xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
+                    }`}
+                  >
+                    {currentGuide.language} → English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTranslateMode(translateMode === "to-target" ? "to-english" : "to-target")
+                    }
+                    className="p-1 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                    title="Swap translation direction"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTranslateMode("to-target")}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer whitespace-nowrap ${
+                      translateMode === "to-target"
+                        ? "bg-sky-600 text-white dark:bg-primary dark:text-zinc-950 shadow-xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground dark:text-slate-400 dark:hover:text-white"
+                    }`}
+                  >
+                    English → {currentGuide.language}
+                  </button>
+                </div>
+              </div>
             </div>
-            <Button
-              type="submit"
-              size="sm"
-              className="h-9 px-4 text-xs font-semibold cursor-pointer shrink-0"
-              disabled={isTranslating || !customInput.trim()}
-            >
-              {isTranslating ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                  Translating...
-                </>
-              ) : (
-                <>
-                  <Send className="w-3.5 h-3.5 mr-1.5" />
-                  Translate
-                </>
-              )}
-            </Button>
-          </form>
 
-          {/* Translation Result Card */}
-          {aiTranslation && (
-            <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/5 dark:bg-primary/10 space-y-2.5 animate-in fade-in-50 duration-150">
+            <form onSubmit={handleTranslateSubmit} className="flex gap-2 items-center">
+              <div className="relative flex-1 min-w-0">
+                <Input
+                  placeholder={
+                    translateMode === "to-target"
+                      ? `Type in English to translate into ${currentGuide.language}...`
+                      : translateMode === "to-english"
+                      ? `Type or paste ${currentGuide.language} text to translate to English...`
+                      : `Type or paste any language to translate to English...`
+                  }
+                  className="h-9 text-xs bg-background border-border"
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  disabled={isTranslating}
+                />
+              </div>
+              <Button
+                type="submit"
+                size="sm"
+                className="h-9 px-3 sm:px-4 text-xs font-semibold cursor-pointer shrink-0 bg-sky-600 text-white hover:bg-sky-700 dark:bg-primary dark:text-zinc-950 dark:hover:bg-primary/90"
+                disabled={isTranslating || !customInput.trim()}
+              >
+                {isTranslating ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 sm:mr-1.5 animate-spin" />
+                    <span className="hidden sm:inline">Translating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-3.5 h-3.5 sm:mr-1.5" />
+                    <span className="hidden sm:inline">Translate</span>
+                  </>
+                )}
+              </Button>
+            </form>
+
+            {/* Translation Result Card */}
+            {aiTranslation && (
+              <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/5 dark:bg-primary/10 space-y-2.5 animate-in fade-in-50 duration-150">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Badge variant="outline" className="text-[10px] font-mono border-primary/30 bg-background/80 dark:bg-card-subtle dark:text-zinc-200">
@@ -767,41 +797,46 @@ export function LanguageView() {
                 </Button>
               </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Filter and Search Bar Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 border ${
-                categoryFilter === cat
-                  ? "bg-foreground text-background border-foreground font-semibold shadow-xs dark:bg-[#2D9BF0] dark:border-[#2D9BF0] dark:text-white dark:shadow-[0_0_12px_rgba(45,155,240,0.3)]"
-                  : "bg-muted/40 text-muted-foreground hover:text-foreground border-border/60 hover:bg-muted dark:bg-[#0C1322] dark:border-[#1E293B] dark:text-slate-400 dark:hover:text-white dark:hover:border-[#2D9BF0]/30"
-              }`}
-            >
-              {cat !== "ALL" && getCategoryIcon(cat)}
-              <span>{cat}</span>
-            </button>
-          ))}
-        </div>
-
+      <div className="flex items-center justify-between gap-2.5">
         {/* Phrase Search Box */}
-        <div className="relative w-full sm:w-72">
+        <div className="relative flex-1 min-w-0 sm:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground dark:text-slate-400" />
           <Input
             placeholder={`Search ${currentGuide.language} phrases...`}
-            className="pl-8 h-8 text-xs bg-background dark:bg-[#060A14] dark:border-[#1E293B] dark:text-white dark:placeholder:text-slate-500 dark:focus-visible:border-[#2D9BF0]"
+            className="pl-8 h-9 text-xs bg-background border-border"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
+
+        {/* Category Filter Dropdown */}
+        <Select
+          value={categoryFilter}
+          onValueChange={(val) => setCategoryFilter(val as CategoryType)}
+        >
+          <SelectTrigger
+            aria-label="Filter phrases by category"
+            className="w-[140px] sm:w-[175px] h-9 text-xs whitespace-nowrap cursor-pointer bg-background border-border text-foreground shrink-0"
+          >
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            {CATEGORIES.map((cat) => (
+              <SelectItem key={cat} value={cat} className="text-xs cursor-pointer">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  {getCategoryIcon(cat)}
+                  <span>{cat === "ALL" ? "Category" : cat}</span>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Phrase Cards Grid */}
@@ -820,10 +855,10 @@ export function LanguageView() {
             return (
               <Card
                 key={cardKey}
-                className={`shadow-xs transition-all border ${
+                className={`prava-card-surface shadow-xs transition-all ${
                   isEmergency
-                    ? "border-rose-500/30 bg-rose-500/5 dark:bg-rose-500/10 dark:border-rose-500/30"
-                    : "border-border/80 bg-card hover:border-border dark:border-[#1E293B] dark:bg-[#0C1322] dark:hover:bg-[#101A2D] dark:hover:border-[#2D9BF0]/30"
+                    ? "border-red-900/40 dark:border-red-800/60"
+                    : ""
                 }`}
               >
                 <CardHeader className="p-3.5 pb-1 flex flex-row items-center justify-between border-b border-border/40 dark:border-[#1E293B]">
@@ -832,7 +867,11 @@ export function LanguageView() {
                   </span>
                   <Badge
                     variant={isEmergency ? "destructive" : "secondary"}
-                    className="text-[9px] font-mono px-1.5 py-0 shrink-0 uppercase dark:bg-[#131F35] dark:text-zinc-200 dark:border dark:border-[#1E293B]"
+                    className={`text-[9px] font-mono px-1.5 py-0 shrink-0 uppercase ${
+                      isEmergency
+                        ? "bg-red-900 text-white border-red-900"
+                        : "dark:bg-[#131F35] dark:text-zinc-200 dark:border dark:border-[#1E293B]"
+                    }`}
                   >
                     {phrase.category}
                   </Badge>
