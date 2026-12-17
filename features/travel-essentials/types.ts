@@ -53,6 +53,8 @@ export interface WeatherData {
   pressure?: number;
   visibility?: number;
   uvIndex?: number;
+  airQualityIndex?: number;
+  pm25?: number;
   sunrise?: string;
   sunset?: string;
   updatedAt?: string;

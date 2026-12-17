@@ -16,15 +16,13 @@ import {
   Crosshair,
   Droplets,
   Gauge,
+  Leaf,
   Loader2,
   MapPin,
   Moon,
   RefreshCw,
   Search,
-  Sparkles,
   Sun,
-  Sunrise,
-  Umbrella,
   Wind,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -51,7 +49,6 @@ import {
 import type {
   CitySuggestion,
   DailyForecastItem,
-  HourlyForecastItem,
   WeatherData,
 } from "../types";
 
@@ -100,36 +97,68 @@ function getUvIndexMeta(uv?: number): { text: string; color: string } {
   return { text: "Extreme", color: "text-purple-600" };
 }
 
-function getTravelPackingInsight(day: DailyForecastItem) {
-  if (day.precipitationProbability > 50 || day.weatherCode >= 61) {
+function getAqiMeta(aqi?: number, pm25?: number): { value: string; subValue?: string; color: string } {
+  if (aqi === undefined && pm25 === undefined) {
+    return { value: "Unavailable", color: "text-muted-foreground" };
+  }
+  if (aqi !== undefined) {
+    let label = "Good";
+    let color = "text-primary";
+    if (aqi > 200) {
+      label = "Very Unhealthy";
+      color = "text-purple-500";
+    } else if (aqi > 150) {
+      label = "Unhealthy";
+      color = "text-rose-500";
+    } else if (aqi > 100) {
+      label = "Sensitive";
+      color = "text-orange-500";
+    } else if (aqi > 50) {
+      label = "Moderate";
+      color = "text-sky-500";
+    }
     return {
-      title: "Rain Gear Recommended",
-      advice: "Pack a compact umbrella or rain shell. Water-resistant footwear advised.",
-      icon: Umbrella,
+      value: `${aqi} (${label})`,
+      subValue: pm25 !== undefined ? `${Math.round(pm25)} PM2.5` : undefined,
+      color,
     };
   }
-  if (day.temperatureMax > 32) {
-    return {
-      title: "High Heat Advisory",
-      advice: "Lightweight breathable cotton, sunglasses, sunscreen, and regular hydration.",
-      icon: Sun,
-    };
-  }
-  if (day.temperatureMin < 12) {
-    return {
-      title: "Cool Weather Layering",
-      advice: "Light jacket, pullover, or shawl recommended for morning and evening breezes.",
-      icon: CloudSnow,
-    };
-  }
-  return {
-    title: "Favorable Exploration Weather",
-    advice: "Pleasant conditions for outdoor travel, temple walks, markets, and sightseeing.",
-    icon: Sparkles,
-  };
+  return { value: `${pm25!.toFixed(1)} µg/m³`, color: "text-primary" };
 }
 
 const subscribeMounted = () => () => {};
+
+function LocateMeButton({
+  isSearching,
+  onClick,
+  className = "",
+  compact = false,
+}: {
+  isSearching: boolean;
+  onClick: () => void;
+  className?: string;
+  compact?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={onClick}
+      disabled={isSearching}
+      className={`${compact ? "h-8 w-8 px-0" : "h-9 px-2.5 gap-1.5"} text-xs cursor-pointer shrink-0 border-border text-muted-foreground hover:text-foreground hover:border-primary/40 ${className}`}
+      title="Locate Me (Current GPS / Network Location)"
+      aria-label="Locate Me"
+    >
+      {isSearching ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+      ) : (
+        <Crosshair className="w-3.5 h-3.5 text-primary" />
+      )}
+      {!compact && <span className="hidden sm:inline">Locate Me</span>}
+    </Button>
+  );
+}
 
 export function WeatherView({ initialData, onSearch, onCitySuggestions }: WeatherViewProps) {
   const [data, setData] = useState<WeatherData | null>(() => initialData || getCachedWeather());
@@ -139,9 +168,6 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
   const [unit, setUnit] = useState<"C" | "F">("C");
   const [selectedDateIndex, setSelectedDateIndex] = useState<number>(0);
   const isMounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
-  // Explicit consent for network/IP-based location lookup (never auto-detect).
-  const [ipLocationConsentGranted, setIpLocationConsentGranted] = useState(false);
-  const [ipLocationConsentDismissed, setIpLocationConsentDismissed] = useState(false);
 
   // Suggestions state & selection flag
   const [suggestions, setSuggestions] = useState<CitySuggestion[]>([]);
@@ -208,22 +234,38 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Listen for real-time app-wide updates; never auto-detect location without explicit consent.
+  // Subscribe to real-time weather updates and auto-detect location via IP when uncached
   useEffect(() => {
+    let cancelled = false;
     const unsubscribe = listenWeatherUpdate((updated) => {
       setData(updated);
       setSelectedDateIndex(0);
     });
 
-    if (data) {
-      broadcastWeatherUpdate(data);
+    const cached = getCachedWeather();
+    if (cached) {
+      broadcastWeatherUpdate(cached);
+    } else {
+      (async () => {
+        const ipLoc = await detectLocationViaIP();
+        if (cancelled) return;
+        const query =
+          ipLoc.lat && ipLoc.lon
+            ? `${ipLoc.lat},${ipLoc.lon}`
+            : ipLoc.city || "Mumbai";
+        const result = await onSearch(query);
+        if (cancelled || !result) return;
+        setData(result);
+        setSelectedDateIndex(0);
+        broadcastWeatherUpdate(result);
+      })();
     }
 
     return () => {
+      cancelled = true;
       unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onSearch]);
 
   const handleSearchCity = (cityName: string) => {
     if (!cityName.trim()) return;
@@ -245,10 +287,8 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
     });
   };
 
-  // Resolve weather from network/IP lookup (shared by Locate Me fallback and consent banner).
+  // Resolve weather from network/IP lookup when device GPS is unavailable
   const loadWeatherFromIpLocation = () => {
-    setIpLocationConsentGranted(true);
-    setIpLocationConsentDismissed(false);
     startSearch(async () => {
       const ipLoc = await detectLocationViaIP();
       if (ipLoc && (ipLoc.source === "ip" || ipLoc.source === "default")) {
@@ -277,11 +317,6 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
       handleSearchCity(`${coords.lat},${coords.lon}`);
       toast.success("Loaded weather for your current location");
     });
-  };
-
-  // Network/IP location lookup requires explicit, informed consent before any automatic request.
-  const handleConsentToIpLocation = () => {
-    loadWeatherFromIpLocation();
   };
 
   const handleSelectSuggestion = (item: CitySuggestion) => {
@@ -337,10 +372,6 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
   }, [data]);
 
   const selectedDay = forecastDays[selectedDateIndex] || forecastDays[0];
-  const travelInsight = useMemo(() => {
-    if (!selectedDay) return null;
-    return getTravelPackingInsight(selectedDay);
-  }, [selectedDay]);
 
   const isNight = data?.weatherIcon?.includes("n") ?? false;
   const currentIconMeta = useMemo(() => {
@@ -383,10 +414,11 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
         color: "text-blue-500",
       },
       {
-        label: "Daylight Cycle",
-        value: data.sunrise && data.sunset ? `${data.sunrise} / ${data.sunset}` : "Sunrise to Sunset",
-        icon: Sunrise,
-        color: "text-amber-500",
+        label: "Air Quality (AQI)",
+        value: getAqiMeta(data.airQualityIndex, data.pm25).value,
+        subValue: getAqiMeta(data.airQualityIndex, data.pm25).subValue,
+        icon: Leaf,
+        color: getAqiMeta(data.airQualityIndex, data.pm25).color,
       },
     ];
   }, [data, unit]);
@@ -408,13 +440,20 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
               Live atmospheric radar, multi-day forecasting, and hourly schedules for top destinations.
             </p>
           </div>
 
-          {/* Unit Switcher & Refresh Button (Right-aligned on mobile) */}
+          {/* Mobile Locate Me, Unit Switcher & Refresh Button (Right-aligned on mobile) */}
           <div className="flex items-center gap-2 self-end sm:self-auto">
+            <LocateMeButton
+              isSearching={isSearching}
+              onClick={handleLocateMe}
+              compact
+              className="sm:hidden"
+            />
+
             <div className="inline-flex rounded-lg border border-border p-0.5 bg-muted/60 text-xs font-semibold">
               <button
                 type="button"
@@ -501,22 +540,11 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
                 {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Search"}
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
+              <LocateMeButton
+                isSearching={isSearching}
                 onClick={handleLocateMe}
-                disabled={isSearching}
-                className="h-9 px-2.5 text-xs gap-1.5 cursor-pointer shrink-0 border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
-                title="Locate Me (Current GPS / Network Location)"
-              >
-                {isSearching ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                ) : (
-                  <Crosshair className="w-3.5 h-3.5 text-primary" />
-                )}
-                <span className="hidden sm:inline">Locate Me</span>
-              </Button>
+                className="hidden sm:inline-flex"
+              />
             </form>
 
             {/* Suggestions Dropdown (Closes reliably on selection) */}
@@ -594,45 +622,12 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
         </div>
       )}
 
-      {!ipLocationConsentGranted && !ipLocationConsentDismissed && (
-        <div className="rounded-lg border border-border bg-card p-3.5 text-xs text-muted-foreground flex flex-col sm:flex-row sm:items-center gap-2.5">
-          <div className="flex items-start gap-2 min-w-0 flex-1">
-            <MapPin className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-            <span className="leading-relaxed">
-              Weather can use your network location to automatically show forecasts for where you are. This sends your approximate IP-based location to a third-party service. Allow this?
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setIpLocationConsentGranted(false);
-                setIpLocationConsentDismissed(true);
-              }}
-              className="h-7 px-2.5 text-xs cursor-pointer"
-            >
-              Not now
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleConsentToIpLocation}
-              className="h-7 px-2.5 text-xs cursor-pointer"
-            >
-              Allow network location
-            </Button>
-          </div>
-        </div>
-      )}
-
       {data && (
         <div className="space-y-6">
           {/* Main Hero Card: Current Weather + Atmospheric Matrix */}
-          <Card className="border-border bg-card shadow-xs overflow-hidden">
-            <CardContent className="p-5 sm:p-6">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <Card className="rounded-sm prava-card-surface overflow-hidden">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
                 {/* Left: Location & Main Temperature */}
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-2 text-primary font-medium text-xs">
@@ -647,23 +642,23 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4 sm:gap-5">
+                  <div className="flex items-center gap-3 sm:gap-5">
                     {/* Clean Vector Weather Icon */}
-                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${currentIconMeta?.bg} ${currentIconMeta?.color} border border-border/50 shrink-0`}>
-                      <CurrentIcon className="w-9 h-9" />
+                    <div className={`flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-sm ${currentIconMeta?.bg} ${currentIconMeta?.color} border border-border/50 shrink-0`}>
+                      <CurrentIcon className="w-6 h-6 sm:w-9 sm:h-9" />
                     </div>
 
-                    <div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground font-mono">
+                    <div className="min-w-0">
+                      <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+                        <span className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">
                           {formatTemp(data.temperature)}
                         </span>
-                        <span className="text-xs sm:text-sm text-muted-foreground font-medium">
+                        <span className="text-[11px] sm:text-sm text-muted-foreground font-medium">
                           Feels like {formatTemp(data.apparentTemperature)}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant="secondary" className="text-xs font-semibold">
+                      <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 mt-1">
+                        <Badge className="text-[11px] sm:text-xs font-semibold rounded-sm bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 border-transparent">
                           {data.weatherDescription}
                         </Badge>
                         {selectedDay && (
@@ -683,14 +678,19 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
                     return (
                       <div
                         key={stat.label}
-                        className="p-2.5 rounded-lg bg-muted/40 border border-border/50 space-y-1 hover:bg-muted/60 transition-colors"
+                        className="group p-2.5 rounded-sm bg-muted/40 border border-border/60 space-y-1 hover:bg-sky-600 hover:border-sky-600 dark:hover:bg-primary dark:hover:border-primary transition-colors cursor-default"
                       >
-                        <div className="flex items-center gap-1.5 text-muted-foreground font-medium text-[11px]">
-                          <StatIcon className={`w-3.5 h-3.5 ${stat.color} shrink-0`} />
-                          <span>{stat.label}</span>
+                        <div className="flex items-center gap-1.5 text-muted-foreground group-hover:text-white/90 dark:group-hover:text-zinc-950/80 font-medium text-[11px] transition-colors">
+                          <StatIcon className={`w-3.5 h-3.5 ${stat.color} group-hover:text-white dark:group-hover:text-zinc-950 shrink-0 transition-colors`} />
+                          <span className="truncate">{stat.label}</span>
                         </div>
-                        <div className="font-semibold text-foreground font-mono text-xs truncate">
-                          {stat.value}
+                        <div className="font-semibold text-foreground group-hover:text-white dark:group-hover:text-zinc-950 font-mono text-xs leading-snug break-words transition-colors">
+                          <span>{stat.value}</span>
+                          {"subValue" in stat && stat.subValue && (
+                            <span className="block sm:inline text-[11px] font-normal text-muted-foreground group-hover:text-white/85 dark:group-hover:text-zinc-950/80 sm:ml-1.5 transition-colors">
+                              {stat.subValue}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -724,36 +724,49 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
                     key={day.date}
                     type="button"
                     onClick={() => setSelectedDateIndex(idx)}
-                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer space-y-2 select-none text-left relative ${
+                    className={`p-3 rounded-sm text-center transition-all cursor-pointer space-y-2 select-none text-left relative ${
                       isSelected
-                        ? "border-primary bg-primary/5 shadow-xs ring-1 ring-primary/40 font-semibold"
-                        : "border-border/70 bg-card hover:bg-muted/40 hover:border-border"
+                        ? "border border-sky-600 bg-sky-600 text-white dark:border-primary dark:bg-primary dark:text-zinc-950 shadow-sm font-semibold"
+                        : "prava-card-surface"
                     }`}
                   >
                     {isSelected && (
-                      <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
+                      <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-white dark:bg-zinc-950" />
                     )}
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-bold ${isSelected ? "text-primary" : "text-foreground"}`}>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className={`text-xs font-bold ${isSelected ? "text-white dark:text-zinc-950" : "text-foreground"}`}>
                         {day.dayName}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className={`text-[10px] ${isSelected ? "text-white/85 dark:text-zinc-950/80" : "text-muted-foreground"}`}>
                         {day.formattedDate}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-center py-1">
-                      <div className={`p-1.5 rounded-lg ${iconMeta.bg} ${iconMeta.color}`}>
+                      <div
+                        className={`p-1.5 rounded-sm ${
+                          isSelected
+                            ? "bg-white/15 text-white dark:bg-zinc-950/15 dark:text-zinc-950"
+                            : `${iconMeta.bg} ${iconMeta.color}`
+                        }`}
+                      >
                         <Icon className="w-4 h-4" />
                       </div>
                     </div>
 
-                    <div className="font-mono text-xs font-bold text-foreground text-center">
-                      {formatTemp(day.temperatureMax)} / <span className="text-muted-foreground font-normal">{formatTemp(day.temperatureMin)}</span>
+                    <div className={`font-mono text-xs font-bold text-center ${isSelected ? "text-white dark:text-zinc-950" : "text-foreground"}`}>
+                      {formatTemp(day.temperatureMax)} /{" "}
+                      <span className={isSelected ? "text-white/80 dark:text-zinc-950/80 font-normal" : "text-muted-foreground font-normal"}>
+                        {formatTemp(day.temperatureMin)}
+                      </span>
                     </div>
 
-                    <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-                      <Droplets className="w-2.5 h-2.5 text-sky-500" />
+                    <div
+                      className={`text-[10px] flex items-center justify-center gap-1 ${
+                        isSelected ? "text-white/90 dark:text-zinc-950/85" : "text-muted-foreground"
+                      }`}
+                    >
+                      <Droplets className={`w-2.5 h-2.5 ${isSelected ? "text-white dark:text-zinc-950" : "text-sky-500"}`} />
                       <span>{day.precipitationProbability}% rain</span>
                     </div>
                   </button>
@@ -766,26 +779,14 @@ export function WeatherView({ initialData, onSearch, onCitySuggestions }: Weathe
           {selectedDay && (
             <Card className="border-border bg-card">
               <CardHeader className="pb-3 border-b border-border/50">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
-                      <Clock className="w-4 h-4 text-primary" />
-                      Hourly Schedule for {selectedDay.dayName} ({selectedDay.formattedDate})
-                    </CardTitle>
-                    <CardDescription className="text-xs mt-0.5 text-muted-foreground">
-                      {selectedDay.weatherDescription} with temperatures between {formatTemp(selectedDay.temperatureMin)} and {formatTemp(selectedDay.temperatureMax)}.
-                    </CardDescription>
-                  </div>
-
-                  {travelInsight && (
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/60 border border-border/60 text-xs self-start sm:self-auto">
-                      <travelInsight.icon className="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span className="text-muted-foreground text-xs">
-                        <strong className="text-foreground font-medium mr-1">{travelInsight.title}:</strong>
-                        {travelInsight.advice}
-                      </span>
-                    </div>
-                  )}
+                <div>
+                  <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                    <Clock className="w-4 h-4 text-primary" />
+                    Hourly Schedule for {selectedDay.dayName} ({selectedDay.formattedDate})
+                  </CardTitle>
+                  <CardDescription className="hidden sm:block text-xs mt-0.5 text-muted-foreground">
+                    {selectedDay.weatherDescription} with temperatures between {formatTemp(selectedDay.temperatureMin)} and {formatTemp(selectedDay.temperatureMax)}.
+                  </CardDescription>
                 </div>
               </CardHeader>
 

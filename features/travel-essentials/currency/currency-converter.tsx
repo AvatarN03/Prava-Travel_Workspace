@@ -548,7 +548,7 @@ export function CurrencyConverter({
                     onClick={() => setSelectedTarget(code)}
                     className={`p-2.5 rounded-sm transition-all cursor-pointer relative group flex flex-col justify-between space-y-1.5 select-none ${
                       isSelected
-                        ? "border border-primary bg-primary text-primary-foreground shadow-sm"
+                        ? "border border-sky-600 bg-sky-600 text-white dark:border-primary dark:bg-primary dark:text-zinc-950 shadow-sm"
                         : "prava-card-surface"
                     }`}
                   >
@@ -560,7 +560,7 @@ export function CurrencyConverter({
                       }}
                       className={`absolute top-1 right-1 h-5 w-5 rounded-full items-center justify-center hidden group-hover:flex transition-colors cursor-pointer ${
                         isSelected
-                          ? "text-primary-foreground/80 hover:text-primary-foreground hover:bg-white/15"
+                          ? "text-white/80 hover:text-white hover:bg-white/15 dark:text-zinc-950/75 dark:hover:text-zinc-950 dark:hover:bg-zinc-950/15"
                           : "text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10"
                       }`}
                       title={`Remove ${code} from watchlist`}
@@ -570,12 +570,12 @@ export function CurrencyConverter({
 
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm">{meta.flag}</span>
-                      <span className={`text-xs font-bold ${isSelected ? "text-primary-foreground" : "text-foreground"}`}>
+                      <span className={`text-xs font-bold ${isSelected ? "text-white dark:text-zinc-950" : "text-foreground"}`}>
                         {code}
                       </span>
                     </div>
 
-                    <div className={`font-mono text-xs font-bold tabular-nums ${isSelected ? "text-primary-foreground" : "text-foreground"}`}>
+                    <div className={`font-mono text-xs font-bold tabular-nums ${isSelected ? "text-white dark:text-zinc-950" : "text-foreground"}`}>
                       {rate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
                     </div>
 
@@ -584,8 +584,8 @@ export function CurrencyConverter({
                         className={`font-mono font-medium flex items-center gap-0.5 tabular-nums ${
                           isSelected
                             ? change >= 0
-                              ? "text-primary-foreground/95"
-                              : "text-rose-100"
+                              ? "text-white/95 dark:text-zinc-950/90"
+                              : "text-rose-100 dark:text-rose-950"
                             : change >= 0
                               ? "text-primary dark:text-sky-400"
                               : "text-rose-500"

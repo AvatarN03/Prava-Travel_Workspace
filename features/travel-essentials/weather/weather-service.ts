@@ -113,6 +113,30 @@ function mapOpenWeatherIdToCode(id: number): number {
 }
 
 /**
+ * Fetch current US Air Quality Index and PM2.5 (µg/m³) via Open-Meteo Air Quality API.
+ * Gracefully degrades to an empty object on transient network errors so forecasts remain resilient.
+ */
+async function fetchAirQuality(
+  lat: number,
+  lon: number
+): Promise<{ airQualityIndex?: number; pm25?: number }> {
+  try {
+    const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5`;
+    const res = await fetch(aqiUrl, { next: { revalidate: 1800 } });
+    if (!res.ok) return {};
+    const json = await res.json();
+    const rawAqi = json?.current?.us_aqi;
+    const rawPm25 = json?.current?.pm2_5;
+    return {
+      airQualityIndex: typeof rawAqi === "number" ? Math.round(rawAqi) : undefined,
+      pm25: typeof rawPm25 === "number" ? Math.round(rawPm25 * 10) / 10 : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Fetch weather from OpenWeatherMap API
  */
 async function fetchFromOpenWeather(query: string, apiKey: string): Promise<WeatherData | null> {
@@ -136,17 +160,19 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
     );
     const { lat, lon, name, country } = exactMatch || geoData[0];
 
-    // 2. Current Weather
+    // 2. Current Weather, 5-Day Forecast & Air Quality in parallel
     const currentUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`;
-    const currentRes = await fetch(currentUrl, { next: { revalidate: 1800 } });
-    if (!currentRes.ok) return null;
-    const current = await currentRes.json();
-
-    // 3. 5-Day / 3-Hour Forecast
     const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`;
-    const forecastRes = await fetch(forecastUrl, { next: { revalidate: 1800 } });
-    if (!forecastRes.ok) return null;
-    const forecast = await forecastRes.json();
+    const [currentRes, forecastRes, airQuality] = await Promise.all([
+      fetch(currentUrl, { next: { revalidate: 1800 } }),
+      fetch(forecastUrl, { next: { revalidate: 1800 } }),
+      fetchAirQuality(lat, lon),
+    ]);
+    if (!currentRes.ok || !forecastRes.ok) return null;
+    const [current, forecast] = await Promise.all([
+      currentRes.json(),
+      forecastRes.json(),
+    ]);
 
     const timezoneOffset = current.timezone || 0;
     const sunriseStr = current.sys?.sunrise ? formatTime(current.sys.sunrise, timezoneOffset) : undefined;
@@ -259,6 +285,8 @@ async function fetchFromOpenWeather(query: string, apiKey: string): Promise<Weat
       precipitationProbability: forecastDays[0]?.precipitationProbability || 0,
       pressure: current.main.pressure,
       visibility: current.visibility ? Math.round(current.visibility / 1000) : undefined, // meters to km
+      airQualityIndex: airQuality.airQualityIndex,
+      pm25: airQuality.pm25,
       sunrise: sunriseStr,
       updatedAt: current.dt ? new Date(current.dt * 1000).toISOString() : new Date().toISOString(),
       forecastDays,
@@ -307,7 +335,10 @@ async function fetchFromOpenMeteo(query: string): Promise<WeatherData | null> {
 
     const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto`;
 
-    const weatherRes = await fetch(weatherUrl, { next: { revalidate: 1800 } });
+    const [weatherRes, airQuality] = await Promise.all([
+      fetch(weatherUrl, { next: { revalidate: 1800 } }),
+      fetchAirQuality(latitude, longitude),
+    ]);
     if (!weatherRes.ok) return null;
     const data = await weatherRes.json();
 
@@ -385,6 +416,8 @@ async function fetchFromOpenMeteo(query: string): Promise<WeatherData | null> {
       precipitationProbability: forecastDays[0]?.precipitationProbability || 0,
       pressure: data.current.surface_pressure ? Math.round(data.current.surface_pressure) : undefined,
       uvIndex: forecastDays[0]?.uvIndex,
+      airQualityIndex: airQuality.airQualityIndex,
+      pm25: airQuality.pm25,
       sunrise: forecastDays[0]?.sunrise,
       updatedAt: new Date().toISOString(),
       forecastDays,
@@ -465,7 +498,10 @@ export async function fetchWeatherByCoords(
 
     const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto`;
 
-    const weatherRes = await fetch(weatherUrl, { next: { revalidate: 1800 } });
+    const [weatherRes, airQuality] = await Promise.all([
+      fetch(weatherUrl, { next: { revalidate: 1800 } }),
+      fetchAirQuality(lat, lon),
+    ]);
     if (!weatherRes.ok) return null;
     const data = await weatherRes.json();
 
@@ -542,6 +578,8 @@ export async function fetchWeatherByCoords(
       precipitationProbability: forecastDays[0]?.precipitationProbability || 0,
       pressure: data.current.surface_pressure ? Math.round(data.current.surface_pressure) : undefined,
       uvIndex: forecastDays[0]?.uvIndex,
+      airQualityIndex: airQuality.airQualityIndex,
+      pm25: airQuality.pm25,
       sunrise: forecastDays[0]?.sunrise,
       updatedAt: new Date().toISOString(),
       forecastDays,

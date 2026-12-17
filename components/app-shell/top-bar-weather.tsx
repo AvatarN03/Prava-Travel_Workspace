@@ -80,14 +80,29 @@ export function TopBarWeather() {
   const [isDetecting, startDetecting] = useTransition();
   const [open, setOpen] = useState(false);
 
-  // Listen for weather updates without requesting the user's location.
+  // Listen for weather updates and automatically resolve via IP when uncached
   useEffect(() => {
-    // Listen for real-time weather updates broadcast from anywhere in the app
+    let cancelled = false;
     const unsubscribe = listenWeatherUpdate((updatedData) => {
       setWeather(updatedData);
     });
 
+    if (!getCachedWeather()) {
+      (async () => {
+        const ipLoc = await detectLocationViaIP();
+        if (cancelled) return;
+        const fetched =
+          ipLoc.lat && ipLoc.lon
+            ? await getWeatherByCoordsAction(ipLoc.lat, ipLoc.lon, ipLoc.city)
+            : await getWeatherAction(ipLoc.city || "Mumbai");
+        if (cancelled || !fetched) return;
+        setWeather(fetched);
+        broadcastWeatherUpdate(fetched);
+      })();
+    }
+
     return () => {
+      cancelled = true;
       unsubscribe();
     };
   }, []);
