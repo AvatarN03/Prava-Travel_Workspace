@@ -45,8 +45,8 @@ yarn-error.log*
 next-env.d.ts
 
 
-/Prava-records
-/chatgpt-mockups
+*/Prava-records
+*/chatgpt-mockups
 
 memory.md
 task.md

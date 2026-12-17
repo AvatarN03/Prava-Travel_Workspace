@@ -1,14 +1,10 @@
 export default function TravelEssentialsLoading() {
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-pulse">
-      {/* Editorial Workspace Header */}
-      <div className="flex flex-col gap-1.5 pb-5 border-b border-border">
-        <div className="flex items-center justify-between gap-2">
-          <div className="h-3 w-24 bg-primary/30 rounded-xs" />
-          <div className="hidden md:flex h-6 w-36 bg-primary/15 rounded-sm" />
-        </div>
-        <div className="h-8 w-64 bg-muted/80 rounded-sm" />
-        <div className="h-4 w-96 max-w-full bg-muted/60 rounded-xs" />
+    <div className="w-full max-w-7xl mx-auto space-y-5 animate-pulse">
+      {/* Compact Workspace Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="h-3 w-24 bg-primary/30 rounded-xs" />
+        <div className="hidden md:flex h-6 w-28 bg-foreground/15 rounded-sm" />
       </div>
 
       {/* Main Currency Converter Tool Layout */}
@@ -52,11 +48,11 @@ export default function TravelEssentialsLoading() {
         {/* Popular Currencies Quick Watchlist Grid */}
         <div className="space-y-3">
           <div className="h-3.5 w-44 bg-muted/70 rounded-xs" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {Array.from({ length: 6 }).map((_, i) => (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="p-3 rounded-sm border border-border/70 bg-card space-y-1.5 shadow-2xs"
+                className="p-2.5 rounded-sm border border-border/70 bg-card space-y-1.5 shadow-2xs"
               >
                 <div className="flex items-center justify-between">
                   <div className="h-4 w-10 bg-muted/70 rounded-xs" />

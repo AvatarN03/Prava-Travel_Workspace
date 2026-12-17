@@ -10,7 +10,6 @@ import {
   CloudSun,
   Coins,
   Languages,
-  Loader2,
   Map,
   WifiOff,
 } from "lucide-react";
@@ -148,7 +147,7 @@ interface TravelEssentialsShellProps {
 
 // Curated priority order: Most frequent tools first (Currency -> Weather -> Country Guide -> Language -> Maps -> Vault)
 const TABS: { id: TabType; label: string; description: string; icon: React.ElementType; iconColor: string }[] = [
-  { id: "currency", label: "Currency", description: "Live ECB rates & conversions", icon: Coins, iconColor: "text-emerald-500" },
+  { id: "currency", label: "Currency", description: "Live ECB rates & conversions", icon: Coins, iconColor: "text-primary" },
   { id: "weather", label: "Weather", description: "Forecasts & packing tips", icon: CloudSun, iconColor: "text-amber-500" },
   { id: "guide", label: "Country Guide", description: "Visas, plugs & emergency facts", icon: BookOpen, iconColor: "text-indigo-500" },
   { id: "language", label: "Language", description: "Local phrases & phrasebooks", icon: Languages, iconColor: "text-violet-500" },
@@ -245,27 +244,16 @@ export function TravelEssentialsShell({
   }, []);
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      {/* ── Editorial Workspace Header ── */}
-      <div className="flex flex-col gap-1.5 pb-5 border-b border-border">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase block">
-            Travel Toolkit
-          </span>
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
-            <ActiveIcon className="w-3.5 h-3.5" />
-            <span>{activeTabMeta.label}</span>
-          </div>
+    <div className="w-full max-w-7xl mx-auto space-y-5">
+      {/* ── Compact Workspace Header ── */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-sans text-[11px] font-semibold tracking-widest text-primary uppercase">
+          Travel Toolkit
+        </span>
+        <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 text-xs font-semibold">
+          <ActiveIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span>{activeTabMeta.label}</span>
         </div>
-        <h1 className="font-sans text-2xl sm:text-3xl font-light tracking-tight text-foreground">
-          Travel{" "}
-          <span className="font-serif italic font-normal text-foreground">
-            Essentials
-          </span>
-        </h1>
-        <p className="font-sans text-xs sm:text-sm text-muted-foreground font-normal leading-relaxed max-w-3xl">
-          A dedicated toolkit for smooth journeys. Check live forecasts, convert currencies, explore maps, and access emergency contacts and phrasebooks.
-        </p>
       </div>
 
       {/* ── Offline Status Alert (when disconnected) ── */}
