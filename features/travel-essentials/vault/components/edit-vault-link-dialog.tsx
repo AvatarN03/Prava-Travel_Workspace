@@ -28,18 +28,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 import { updateVaultLink } from "../actions";
-import { VaultCategory } from "../schema";
-
-const CATEGORIES: { label: string; value: VaultCategory }[] = [
-  { label: "Resource & Reference", value: "Resource" },
-  { label: "Visa & Embassy Portals", value: "Visa & Embassy" },
-  { label: "Flights & Transit", value: "Flights & Transit" },
-  { label: "Guides & Blogs", value: "Guides & Blogs" },
-  { label: "Accommodations & Stays", value: "Accommodations" },
-  { label: "Gear & Packing", value: "Gear & Packing" },
-  { label: "Food & Dining", value: "Food & Dining" },
-  { label: "Emergency & Safety", value: "Emergency & Safety" },
-];
+import { VAULT_CATEGORIES, VaultCategory } from "../schema";
 
 interface EditVaultLinkDialogProps {
   item: PrismaLink;
@@ -161,8 +150,8 @@ export function EditVaultLinkDialog({
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c.value} value={c.value} className="text-xs">
+                  {VAULT_CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value} className="text-xs cursor-pointer">
                       {c.label}
                     </SelectItem>
                   ))}

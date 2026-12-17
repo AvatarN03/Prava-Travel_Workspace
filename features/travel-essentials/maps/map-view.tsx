@@ -35,6 +35,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import {
   fetchMapLocationSuggestions,
@@ -324,6 +331,48 @@ export function MapView() {
     `${locationName} ${center[0]},${center[1]}`
   )}`;
 
+  const matchedQuickPin = useMemo(() => {
+    const found = POPULAR_DESTINATIONS.find((dest) =>
+      locationName.toLowerCase().includes(dest.name.split(",")[0].toLowerCase())
+    );
+    return found ? found.name : "";
+  }, [locationName]);
+
+  const renderLocateButton = (className: string) => (
+    <Button
+      type="button"
+      variant={isUserDeviceLocation ? "default" : "outline"}
+      size="sm"
+      className={`h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs shrink-0 ${
+        isUserDeviceLocation
+          ? "bg-sky-600 text-white hover:bg-sky-700 dark:bg-primary dark:text-zinc-950 dark:hover:bg-primary/90"
+          : ""
+      } ${className}`}
+      onClick={handleLocateMe}
+      disabled={isLocating}
+      title="Request device GPS location"
+    >
+      {isLocating ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+      ) : (
+        <Crosshair
+          className={`w-3.5 h-3.5 ${
+            isUserDeviceLocation
+              ? "text-white dark:text-zinc-950"
+              : "text-primary"
+          }`}
+        />
+      )}
+      <span>
+        {isLocating
+          ? "Locating..."
+          : isUserDeviceLocation
+          ? "GPS Active"
+          : "Locate Me"}
+      </span>
+    </Button>
+  );
+
   return (
     <div className="space-y-6">
       {/* Header & Controls Strip */}
@@ -332,23 +381,20 @@ export function MapView() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
               <Map className="w-4 h-4 text-primary" />
-              Interactive Travel Maps & Local Essentials
+              Interactive Travel Maps &amp; Local Essentials
             </h2>
             <Badge variant="outline" className="text-[10px] font-mono px-2 py-0 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
               ⚠️ Beta Mode — POI Data May Be Inaccurate
             </Badge>
-            <Badge variant="secondary" className="text-[10px] font-mono px-2 py-0">
-              OpenStreetMap Feed
-            </Badge>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
             Explore destinations, pinpoint device GPS, and locate verified hotels, hospitals, metro stations, and ATMs.
           </p>
         </div>
 
-        {/* Search Bar with Autocomplete Suggestions & Locate Me Button */}
-        <div className="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
-          <div ref={searchContainerRef} className="relative flex-1 max-w-lg">
+        {/* Search Bar with Autocomplete Suggestions, Quick Pins Dropdown & Locate Me */}
+        <div className="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+          <div ref={searchContainerRef} className="relative flex-1 md:max-w-lg">
             <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
@@ -378,26 +424,16 @@ export function MapView() {
                   <Loader2 className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-primary animate-spin" />
                 )}
               </div>
-              <Button type="submit" size="sm" className="h-9 px-3 text-xs cursor-pointer shrink-0" disabled={isSuggesting}>
+              <Button
+                type="submit"
+                size="sm"
+                className="h-9 px-3 text-xs cursor-pointer shrink-0 bg-sky-600 text-white hover:bg-sky-700 dark:bg-primary dark:text-zinc-950 dark:hover:bg-primary/90"
+                disabled={isSuggesting}
+              >
                 {isSuggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Search"}
               </Button>
-              {/* Locate Me option button positioned after Search button */}
-              <Button
-                type="button"
-                variant={isUserDeviceLocation ? "default" : "outline"}
-                size="sm"
-                className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs shrink-0"
-                onClick={handleLocateMe}
-                disabled={isLocating}
-                title="Request device GPS location"
-              >
-                {isLocating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                ) : (
-                  <Crosshair className={`w-3.5 h-3.5 ${isUserDeviceLocation ? "text-primary-foreground" : "text-primary"}`} />
-                )}
-                <span>{isLocating ? "Locating..." : isUserDeviceLocation ? "GPS Active" : "Locate Me"}</span>
-              </Button>
+              {/* Desktop Locate Me beside Search */}
+              {renderLocateButton("hidden md:inline-flex")}
             </form>
 
             {/* Suggestions Dropdown (Closes reliably on select) */}
@@ -441,22 +477,35 @@ export function MapView() {
             )}
           </div>
 
-          {/* Quick Indian Destination Pins */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <span className="text-[11px] text-muted-foreground whitespace-nowrap mr-1 font-medium">Quick pins:</span>
-            {POPULAR_DESTINATIONS.map((dest) => (
-              <button
-                key={dest.name}
-                type="button"
-                onClick={() => handleSelectLocation(dest.name, dest.coords)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer border ${locationName.toLowerCase().includes(dest.name.split(",")[0].toLowerCase())
-                    ? "bg-primary/10 border-primary/30 text-primary font-semibold"
-                    : "bg-muted/50 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                  }`}
+          {/* Quick Pins Dropdown & Mobile Locate Me */}
+          <div className="flex items-center justify-between md:justify-end gap-2 shrink-0">
+            <Select
+              value={matchedQuickPin}
+              onValueChange={(val) => {
+                const dest = POPULAR_DESTINATIONS.find((d) => d.name === val);
+                if (dest) handleSelectLocation(dest.name, dest.coords);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Quick destination pins"
+                className="flex-1 md:flex-none md:w-[210px] h-9 text-xs whitespace-nowrap cursor-pointer bg-background border-border text-foreground"
               >
-                {dest.name.split(",")[0]}
-              </button>
-            ))}
+                <div className="flex items-center gap-1.5 min-w-0 truncate">
+                  <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <SelectValue placeholder="Quick pins..." />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                {POPULAR_DESTINATIONS.map((dest) => (
+                  <SelectItem key={dest.name} value={dest.name} className="text-xs cursor-pointer">
+                    {dest.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Mobile Locate Me beside Quick Pins dropdown */}
+            {renderLocateButton("md:hidden")}
           </div>
         </div>
       </div>
@@ -480,10 +529,10 @@ export function MapView() {
       )}
 
       {/* Interactive Map & Nearby Essentials Explorer Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left / Main Map View (8 Cols) */}
-        <div className="lg:col-span-8 space-y-4">
-          <Card className="border-border bg-card overflow-hidden shadow-xs">
+        <div className="lg:col-span-8 flex flex-col">
+          <Card className="prava-card-surface overflow-hidden shadow-xs">
             {/* Map Top Bar */}
             <div className="p-3 border-b border-border/60 bg-muted/20 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 font-medium text-foreground min-w-0">
@@ -520,123 +569,120 @@ export function MapView() {
               </div>
             </div>
 
-            {/* Interactive Leaflet Map Component */}
-            <MapInner
-              center={center}
-              zoom={zoom}
-              locationName={locationName}
-              isUserDeviceLocation={isUserDeviceLocation}
-              deviceCoords={deviceCoords}
-              pois={filteredPois}
-              selectedPoi={selectedPoi}
-              onSelectPoi={setSelectedPoi}
-            />
+            {/* Interactive Leaflet Map + Overlay Pin Legend */}
+            <div className="relative">
+              <MapInner
+                center={center}
+                zoom={zoom}
+                locationName={locationName}
+                isUserDeviceLocation={isUserDeviceLocation}
+                deviceCoords={deviceCoords}
+                pois={filteredPois}
+                selectedPoi={selectedPoi}
+                onSelectPoi={setSelectedPoi}
+              />
 
-            {/* Map Pin Visual Guide & Legend */}
-            <div className="p-2.5 px-3.5 border-t border-border/50 bg-muted/20 flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-[11px]">
-              <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs shrink-0">
-                <span>Map Pin Guide:</span>
-              </div>
-
-              <div className="flex items-center gap-3.5 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 text-white shadow-xs">
-                    <DollarSign className="w-3 h-3" />
-                  </span>
-                  <span className="font-medium text-foreground">ATMs & Cash</span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white shadow-xs">
-                    <Pill className="w-3 h-3" />
-                  </span>
-                  <span className="font-medium text-foreground">Hospitals & Medical</span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-500 text-white shadow-xs">
-                    <Hotel className="w-3 h-3" />
-                  </span>
-                  <span className="font-medium text-foreground">Hotels & Stays</span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-500 text-white shadow-xs">
-                    <Train className="w-3 h-3" />
-                  </span>
-                  <span className="font-medium text-foreground">Transit Stations</span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white shadow-xs">
-                    <ShoppingCart className="w-3 h-3" />
-                  </span>
-                  <span className="font-medium text-foreground">General Stores</span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-900 border border-primary text-primary shadow-xs">
-                    <MapPin className="w-3 h-3" />
-                  </span>
-                  <span className="font-medium text-foreground">Search Hub</span>
+              {/* Map Pin Visual Legend Overlay */}
+              <div className="pointer-events-none absolute bottom-6 sm:bottom-2.5 left-2.5 right-2.5 sm:right-auto sm:max-w-[calc(100%-230px)] z-[450]">
+                <div className="pointer-events-auto inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border/80 bg-background/90 dark:bg-zinc-950/90 px-2.5 py-1.5 text-[10px] shadow-sm backdrop-blur-sm">
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white">
+                      <DollarSign className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="font-medium text-foreground">ATMs</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white">
+                      <Pill className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="font-medium text-foreground">Medical</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-indigo-500 text-white">
+                      <Hotel className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="font-medium text-foreground">Hotels</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-sky-500 text-white">
+                      <Train className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="font-medium text-foreground">Transit</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-500 text-white">
+                      <ShoppingCart className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="font-medium text-foreground">Stores</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-900 border border-primary text-primary">
+                      <MapPin className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="font-medium text-foreground">Hub</span>
+                  </div>
                 </div>
               </div>
-
-              <span className="text-[10px] text-muted-foreground ml-auto hidden sm:inline">
-                Click any pin to inspect details
-              </span>
             </div>
           </Card>
         </div>
 
         {/* Right: Nearby Travel Essentials Explorer (4 Cols) */}
-        <div className="lg:col-span-4 space-y-4 flex flex-col">
-          <Card className="border-border bg-card shadow-xs flex-1 flex flex-col">
-            <CardHeader className="p-4 pb-3 border-b border-border/50">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-primary" />
-                  <CardTitle className="text-sm font-semibold text-foreground">
-                    Nearby Travel Essentials
-                  </CardTitle>
+        <div className="lg:col-span-4 flex flex-col">
+          <Card className="prava-card-surface shadow-xs flex-1 flex flex-col overflow-hidden">
+            <CardHeader className="p-4 pb-3 border-b border-border/50 space-y-2.5">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                    <CardTitle className="text-sm font-semibold text-foreground">
+                      Nearby Travel Essentials
+                    </CardTitle>
+                  </div>
+                  {isLoadingPois && (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" />
+                  )}
                 </div>
-                {isLoadingPois && (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" />
-                )}
+                <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                  Verified essentials within 1.5 km of {locationName.split(",")[0]}.
+                </CardDescription>
               </div>
-              <CardDescription className="text-xs text-muted-foreground">
-                Verified essentials within 1.5 km of {locationName.split(",")[0]}.
-              </CardDescription>
 
-              {/* Category Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2">
-                {CATEGORY_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const count = categoryCounts[tab.id] ?? 0;
-                  const isCurrent = activeCategory === tab.id;
-
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => handleCategorySelect(tab.id)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 border select-none ${isCurrent
-                          ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
-                          : "bg-muted/40 text-muted-foreground hover:text-foreground border-border/60 hover:bg-muted"
-                        }`}
-                    >
-                      <Icon className={`w-3 h-3 ${isCurrent ? "text-primary-foreground" : tab.color}`} />
-                      <span>{tab.label.split(" ")[0]}</span>
-                      <span className={`text-[10px] px-1 py-0 rounded-full font-mono ${isCurrent ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {/* Category Filter Dropdown */}
+              <Select
+                value={activeCategory}
+                onValueChange={(val) =>
+                  handleCategorySelect(val as "all" | EssentialCategory)
+                }
+              >
+                <SelectTrigger
+                  aria-label="Filter nearby essentials by category"
+                  className="w-full h-9 text-xs whitespace-nowrap cursor-pointer bg-background border-border text-foreground"
+                >
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORY_TABS.map((tab) => {
+                    const Icon = tab.icon;
+                    const count = categoryCounts[tab.id] ?? 0;
+                    return (
+                      <SelectItem key={tab.id} value={tab.id} className="text-xs cursor-pointer">
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <Icon className={`w-3.5 h-3.5 ${tab.color}`} />
+                          <span>{tab.label}</span>
+                          <span className="text-[10px] font-mono text-muted-foreground">
+                            ({count})
+                          </span>
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
             </CardHeader>
 
-            <CardContent className="p-3 flex-1 flex flex-col max-h-[440px] overflow-y-auto thin-scrollbar">
+            <CardContent className="p-0 flex-1 flex flex-col min-h-0 lg:relative">
+              <div className="max-h-[420px] lg:max-h-none lg:absolute lg:inset-0 overflow-y-auto thin-scrollbar p-3">
               {isLoadingPois ? (
                 <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Loader2 className="w-5 h-5 animate-spin text-primary" />
@@ -692,7 +738,7 @@ export function MapView() {
 
                         <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px]">
                           {poi.openingHours ? (
-                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                            <span className="text-[10px] text-sky-600 dark:text-sky-400 font-medium">
                               {poi.openingHours}
                             </span>
                           ) : (
@@ -726,6 +772,7 @@ export function MapView() {
                   })}
                 </div>
               )}
+              </div>
             </CardContent>
           </Card>
         </div>

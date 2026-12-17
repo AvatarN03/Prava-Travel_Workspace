@@ -35,3 +35,14 @@ export type CreateVaultLinkInput = z.infer<typeof createVaultLinkSchema>;
 export type UpdateVaultLinkInput = z.infer<typeof updateVaultLinkSchema>;
 export type AttachVaultLinkToTripInput = z.infer<typeof attachVaultLinkToTripSchema>;
 export type VaultCategory = z.infer<typeof vaultCategoryEnum>;
+
+export const VAULT_CATEGORIES: { label: string; value: VaultCategory }[] = [
+  { label: "Resource & Reference", value: "Resource" },
+  { label: "Visa & Embassy Portals", value: "Visa & Embassy" },
+  { label: "Flights & Transit", value: "Flights & Transit" },
+  { label: "Guides & Blogs", value: "Guides & Blogs" },
+  { label: "Accommodations & Stays", value: "Accommodations" },
+  { label: "Gear & Packing", value: "Gear & Packing" },
+  { label: "Food & Dining", value: "Food & Dining" },
+  { label: "Emergency & Safety", value: "Emergency & Safety" },
+];

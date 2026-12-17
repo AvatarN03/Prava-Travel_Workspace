@@ -1,6 +1,6 @@
 "use client";
 
-import { type ElementType, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import {
   BookOpen,
@@ -23,6 +23,7 @@ import {
   Landmark,
   Lightbulb,
   Loader2,
+  type LucideIcon,
   MapPin,
   Newspaper,
   PhoneCall,
@@ -539,7 +540,7 @@ export function CountryGuideView() {
                   { url: country.wikipediaUrl, label: "Wikipedia", icon: Globe },
                   { url: country.officialUrl, label: "Portal", icon: Landmark },
                 ]
-                  .filter((link): link is { url: string; label: string; icon: ElementType } => Boolean(link.url))
+                  .filter((link): link is { url: string; label: string; icon: LucideIcon } => Boolean(link.url))
                   .map(({ url, label, icon: LinkIcon }) => (
                     <a
                       key={label}

@@ -28,18 +28,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 import { createVaultLink } from "../actions";
-import { VaultCategory } from "../schema";
-
-const CATEGORIES: { label: string; value: VaultCategory }[] = [
-  { label: "Resource & Reference", value: "Resource" },
-  { label: "Visa & Embassy Portals", value: "Visa & Embassy" },
-  { label: "Flights & Transit", value: "Flights & Transit" },
-  { label: "Guides & Blogs", value: "Guides & Blogs" },
-  { label: "Accommodations & Stays", value: "Accommodations" },
-  { label: "Gear & Packing", value: "Gear & Packing" },
-  { label: "Food & Dining", value: "Food & Dining" },
-  { label: "Emergency & Safety", value: "Emergency & Safety" },
-];
+import { VAULT_CATEGORIES, VaultCategory } from "../schema";
 
 interface AddVaultLinkDialogProps {
   trigger?: React.ReactNode;
@@ -97,7 +86,10 @@ export function AddVaultLinkDialog({ trigger }: AddVaultLinkDialogProps) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <Button size="sm" className="gap-1.5 cursor-pointer font-medium">
+          <Button
+            size="sm"
+            className="gap-1.5 cursor-pointer font-medium bg-sky-600 text-white hover:bg-sky-700 dark:bg-primary dark:text-zinc-950 dark:hover:bg-primary/90"
+          >
             <Plus className="w-4 h-4" />
             Save to Vault
           </Button>
@@ -162,8 +154,8 @@ export function AddVaultLinkDialog({ trigger }: AddVaultLinkDialogProps) {
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c.value} value={c.value} className="text-xs">
+                  {VAULT_CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value} className="text-xs cursor-pointer">
                       {c.label}
                     </SelectItem>
                   ))}
